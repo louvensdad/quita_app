@@ -1,0 +1,5 @@
+package br.com.quita.connections;
+
+public enum ConnectionStatus {
+    NAO_CONECTADO, AGUARDANDO_CONSENTIMENTO, CONECTADO, ATUALIZANDO, DESATUALIZADO, ERRO, EXPIRADO, REVOGADO
+}

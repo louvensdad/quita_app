@@ -1,0 +1,35 @@
+{
+  "realm": "quita",
+  "enabled": true,
+  "sslRequired": "none",
+  "accessTokenLifespan": 600,
+  "clients": [{
+    "clientId": "quita-web",
+    "name": "Quita web (somente teste local)",
+    "enabled": true,
+    "publicClient": true,
+    "standardFlowEnabled": true,
+    "directAccessGrantsEnabled": false,
+    "implicitFlowEnabled": false,
+    "redirectUris": ["http://127.0.0.1:4200/*"],
+    "webOrigins": ["http://127.0.0.1:4200"],
+    "attributes": { "pkce.code.challenge.method": "S256", "post.logout.redirect.uris": "http://127.0.0.1:4200/*" }
+  }, {
+    "clientId": "quita-mobile",
+    "name": "Quita app nativo (somente teste local)",
+    "enabled": true,
+    "publicClient": true,
+    "standardFlowEnabled": true,
+    "directAccessGrantsEnabled": false,
+    "implicitFlowEnabled": false,
+    "redirectUris": ["br.com.quita.quita:/oauthredirect"],
+    "webOrigins": [],
+    "attributes": { "pkce.code.challenge.method": "S256", "post.logout.redirect.uris": "br.com.quita.quita:/oauthredirect" }
+  }],
+  "users": [
+    { "username": "ana", "enabled": true, "firstName": "Ana", "lastName": "Teste", "email": "ana@example.test", "emailVerified": true, "realmRoles": ["default-roles-quita"],
+      "credentials": [{ "type": "password", "value": "senha-de-teste-ana", "temporary": false }] },
+    { "username": "bruno", "enabled": true, "firstName": "Bruno", "lastName": "Teste", "email": "bruno@example.test", "emailVerified": true, "realmRoles": ["default-roles-quita"],
+      "credentials": [{ "type": "password", "value": "senha-de-teste-bruno", "temporary": false }] }
+  ]
+}

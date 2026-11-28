@@ -1,0 +1,8 @@
+node_modules/
+dist-angular/
+out-tsc/
+backend/target/
+*.log
+/dist/quita-web/
+backend/backups/
+backend/.env

@@ -1,0 +1,309 @@
+openapi: 3.1.0
+info:
+  title: Quita API
+  version: 1.0.0
+  description: Contratos do produto Quita. Valores monetários são sempre centavos inteiros.
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+paths:
+  /me:
+    get:
+      operationId: getProfile
+      responses:
+        '200': { description: Perfil autenticado }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        default: { $ref: '#/components/responses/StandardError' }
+  /budget:
+    get:
+      operationId: getBudget
+      responses:
+        '200':
+          description: Orçamento do usuário
+          headers:
+            ETag:
+              schema: { type: string }
+              description: Versão para controle de concorrência
+        '404': { description: Orçamento ainda não cadastrado }
+        default: { $ref: '#/components/responses/StandardError' }
+    put:
+      operationId: putBudget
+      description: "Use If-None-Match: * para criar. Para atualizar, envie no If-Match o ETag recebido no GET ou PUT anterior."
+      parameters: [{ in: header, name: If-Match, required: false, schema: { type: string } }, { in: header, name: If-None-Match, required: false, schema: { type: string, enum: ['*'] } }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/BudgetInput' } } } }
+      responses:
+        '200':
+          description: Orçamento salvo, versão no ETag de resposta
+          headers: { ETag: { schema: { type: string } } }
+        '412': { description: A versão mudou ou o recurso já existe }
+        '428': { description: Precondição de criação ou atualização ausente }
+        default: { $ref: '#/components/responses/StandardError' }
+  /debts:
+    get:
+      operationId: listDebts
+      responses: { '200': { description: Dívidas do usuário } }
+    post:
+      operationId: createDebt
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DebtInput' } } } }
+      responses: { '201': { description: Dívida criada }, default: { $ref: '#/components/responses/StandardError' } }
+  /debts/{id}:
+    parameters: [{ in: path, name: id, required: true, schema: { type: string, format: uuid } }]
+    get: { operationId: getDebt, responses: { '200': { description: Dívida do usuário autenticado }, '404': { description: Dívida inexistente ou sem acesso }, default: { $ref: '#/components/responses/StandardError' } } }
+    patch:
+      operationId: updateDebt
+      description: Corrige o cadastro. Corpo com a representação completa (DebtInput). Exige If-Match com o ETag lido.
+      parameters: [{ in: header, name: If-Match, required: true, schema: { type: string, example: '"3"' } }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/DebtInput' } } } }
+      responses: { '200': { description: Dívida atualizada com novo ETag }, '404': { description: Dívida inexistente ou sem acesso }, '412': { description: Versão desatualizada }, '428': { description: If-Match ausente }, default: { $ref: '#/components/responses/StandardError' } }
+    delete: { operationId: deleteDebt, responses: { '204': { description: Cadastro arquivado sem apagar histórico }, '404': { description: Dívida inexistente ou sem acesso }, default: { $ref: '#/components/responses/StandardError' } } }
+  /debts/{id}/payments:
+    post:
+      operationId: recordPayment
+      description: Registro manual para histórico; não altera o saldo nem comprova liquidação junto ao credor.
+      parameters: [{ in: path, name: id, required: true, schema: { type: string, format: uuid } }, { in: header, name: Idempotency-Key, required: true, schema: { type: string, minLength: 1, maxLength: 128 } }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PaymentInput' } } } }
+      responses: { '201': { description: Pagamento manual registrado }, '404': { description: Dívida não encontrada para este usuário }, '409': { description: Chave idempotente reutilizada com dados diferentes }, default: { $ref: '#/components/responses/StandardError' } }
+  /debts/{id}/confirm-balance:
+    post: { operationId: confirmDebtBalance, description: O usuário declara que conferiu o saldo hoje. Não é confirmação do credor., parameters: [{ in: path, name: id, required: true, schema: { type: string, format: uuid } }], responses: { '200': { description: Dívida com confirmedAt atualizado }, '404': { description: Dívida inexistente ou sem acesso }, default: { $ref: '#/components/responses/StandardError' } } }
+  /debts/{id}/balance-adjustments:
+    post:
+      operationId: adjustDebtBalance
+      description: Ajuste de saldo informado pelo credor (juros, correção, erro de cadastro). Atualiza balanceCents, marca confirmedAt como hoje e guarda o ajuste no histórico próprio. Não é pagamento e não aparece em /payments. Repetir com a mesma Idempotency-Key devolve o ajuste já feito (200), mesmo com If-Match antigo.
+      parameters: [{ in: path, name: id, required: true, schema: { type: string, format: uuid } }, { in: header, name: If-Match, required: true, schema: { type: string, example: '"3"' } }, { in: header, name: Idempotency-Key, required: true, schema: { type: string, minLength: 1, maxLength: 128 } }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/BalanceAdjustmentInput' } } } }
+      responses: { '201': { description: Ajuste registrado; corpo com adjustment e debt, ETag com a nova versão da dívida }, '200': { description: Repetição idempotente do mesmo ajuste }, '400': { description: Novo saldo igual ao atual ou inválido }, '404': { description: Dívida inexistente, arquivada ou sem acesso }, '409': { description: Chave idempotente reutilizada com dados diferentes }, '412': { description: Versão desatualizada }, '428': { description: If-Match ausente }, default: { $ref: '#/components/responses/StandardError' } }
+  /balance-adjustments/{id}/reversal:
+    post: { operationId: reverseBalanceAdjustment, description: Desfaz um ajuste de saldo. A dívida volta ao saldo e à confirmação de antes, e a reversão é um novo ajuste (source REVERSAL) ligado ao original (status REVERSED). Só vale para o ajuste manual mais recente ainda não desfeito da dívida e se o saldo não mudou depois dele. Repetir devolve a mesma reversão (200)., parameters: [{ in: path, name: id, required: true, schema: { type: string, format: uuid } }], responses: { '201': { description: Reversão registrada; corpo com adjustment e debt }, '200': { description: Ajuste já desfeito; devolve a reversão existente }, '404': { description: Ajuste inexistente ou sem acesso }, '409': { description: Reversão de reversão, dívida arquivada, ajuste mais recente na mesma dívida ou saldo alterado depois do ajuste }, default: { $ref: '#/components/responses/StandardError' } } }
+  /balance-adjustments:
+    get: { operationId: listBalanceAdjustments, parameters: [{ in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }], responses: { '200': { description: Ajustes de saldo do usuário autenticado, mais recentes primeiro (previousCents, newCents, deltaCents, adjustedOn, source, status, reversesId, reversedById) }, default: { $ref: '#/components/responses/StandardError' } } }
+  /payments/{id}/reversal:
+    post: { operationId: reversePayment, parameters: [{ in: path, name: id, required: true, schema: { type: string, format: uuid } }], responses: { '201': { description: Evento de reversão rastreável, saldo da dívida não é alterado }, '404': { description: Pagamento inexistente ou sem acesso }, '409': { description: Reversão de reversão não permitida }, default: { $ref: '#/components/responses/StandardError' } } }
+  /payments:
+    get: { operationId: listPayments, parameters: [{ in: query, name: cursor, schema: { type: string, format: uuid } }, { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }], responses: { '200': { description: Histórico paginado do usuário autenticado }, default: { $ref: '#/components/responses/StandardError' } } }
+  /plans/preview:
+    post:
+      operationId: previewPlan
+      description: Simula sem persistir. unknownRate representa hipótese explícita em percentual mensal.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PlanInput' } } } }
+      responses: { '200': { description: 'Projeção determinística em centavos: months, interestCents, totalPaidCents, ok, assumed, events, pointsCents, schedule e firstMonth' }, default: { $ref: '#/components/responses/StandardError' } }
+  /plans/allocate-tight:
+    post:
+      operationId: allocateTightBudget
+      description: Distribui orçamento limitado, priorizando risco essencial e maior taxa informada.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [debts, availableCents]
+              properties:
+                availableCents: { type: integer, minimum: 0 }
+                unknownRate: { type: number, minimum: 0 }
+                debts: { type: array, items: { $ref: '#/components/schemas/PlanDebt' } }
+      responses: { '200': { description: Distribuição por dívida em centavos }, default: { $ref: '#/components/responses/StandardError' } }
+  /plans/implied-rate:
+    post:
+      operationId: calculateImpliedRate
+      description: Estima a taxa mensal implícita de uma proposta parcelada, sem assumir tarifas não informadas.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [presentValueCents, paymentCents, installments]
+              properties:
+                presentValueCents: { type: integer, minimum: 1 }
+                paymentCents: { type: integer, minimum: 1 }
+                installments: { type: integer, minimum: 1 }
+      responses: { '200': { description: Taxa em percentual mensal, ou null se não houver solução finita }, default: { $ref: '#/components/responses/StandardError' } }
+  /plans:
+    post:
+      operationId: savePlan
+      description: Grava nova versão calculada pelo servidor com as dívidas ativas da conta. O cliente informa só estratégia, valor mensal e hipótese de taxa.
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [method, budgetCents], properties: { method: { type: string, enum: [snow, avalanche] }, budgetCents: { type: integer, minimum: 0 }, unknownRate: { type: number, minimum: 0, maximum: 100 } } } } } }
+      responses: { '201': { description: 'Versão salva: id, version, method, budgetCents, unknownRate, engineVersion, createdAt, result, debtIds' }, '409': { description: Gravação concorrente, tente novamente }, default: { $ref: '#/components/responses/StandardError' } }
+  /plans/current:
+    get: { operationId: getCurrentPlan, responses: { '200': { description: Versão mais recente }, '404': { description: Nenhum plano salvo }, default: { $ref: '#/components/responses/StandardError' } } }
+  /scenarios:
+    get: { operationId: listScenarios, responses: { '200': { description: Hipóteses salvas, mais recentes primeiro }, default: { $ref: '#/components/responses/StandardError' } } }
+    post:
+      operationId: saveScenario
+      description: Guarda uma hipótese com o resultado calculado na hora. Não altera orçamento, dívidas nem pagamentos. Limite de 20 por usuário.
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [name, method, budgetCents], properties: { name: { type: string, maxLength: 60 }, method: { type: string, enum: [snow, avalanche] }, budgetCents: { type: integer, minimum: 0 }, extraCents: { type: integer, minimum: 0 }, shockCents: { type: integer, minimum: 0 }, unknownRate: { type: number, minimum: 0, maximum: 100 }, adjustments: { type: array, maxItems: 8 } } } } } }
+      responses: { '201': { description: Hipótese salva }, '409': { description: Limite atingido }, default: { $ref: '#/components/responses/StandardError' } }
+  /scenarios/{id}:
+    delete: { operationId: deleteScenario, parameters: [{ in: path, name: id, required: true, schema: { type: string, format: uuid } }], responses: { '204': { description: Apagado }, '404': { description: Inexistente ou sem acesso }, default: { $ref: '#/components/responses/StandardError' } } }
+  /savings:
+    get: { operationId: getSavings, description: 'Guardar e investir: caixinhas (com savedCents), movimentos e plano de aporte (padrão 0, 0.8% a.m., 24 meses). Registros manuais; nada movimenta dinheiro.', responses: { '200': { description: 'goals, moves, plan e totalCents' }, default: { $ref: '#/components/responses/StandardError' } } }
+  /savings/goals:
+    post:
+      operationId: createSavingsGoal
+      description: Cria uma caixinha. Limite de 50 por usuário.
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [name, kind, targetCents], properties: { name: { type: string, maxLength: 60 }, kind: { type: string, enum: [reserva, objetivo, investimento] }, targetCents: { type: integer, minimum: 0 } } } } } }
+      responses: { '201': { description: Caixinha criada }, '409': { description: Limite atingido }, default: { $ref: '#/components/responses/StandardError' } }
+  /savings/goals/{id}:
+    delete: { operationId: deleteSavingsGoal, description: Apaga a caixinha e os movimentos dela. Não mexe em dinheiro real., parameters: [{ in: path, name: id, required: true, schema: { type: string, format: uuid } }], responses: { '204': { description: Apagada }, '404': { description: Inexistente ou sem acesso }, default: { $ref: '#/components/responses/StandardError' } } }
+  /savings/goals/{id}/moves:
+    post:
+      operationId: recordSavingsMove
+      description: Guardar (amountCents > 0) ou retirar (< 0). Idempotente pela chave. Retirada maior que o guardado responde 409.
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+        - { in: header, name: Idempotency-Key, required: true, schema: { type: string, maxLength: 128 } }
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [amountCents, movedOn], properties: { amountCents: { type: integer, not: { const: 0 } }, movedOn: { type: string, format: date } } } } } }
+      responses: { '201': { description: Movimento registrado (ou o mesmo, se a chave se repetir) }, '404': { description: Caixinha inexistente ou sem acesso }, '409': { description: Retirada maior que o guardado ou chave reutilizada com outros dados }, default: { $ref: '#/components/responses/StandardError' } }
+  /savings/moves/{id}:
+    delete: { operationId: undoSavingsMove, description: Desfaz um movimento. Recusa se a caixinha ficaria negativa., parameters: [{ in: path, name: id, required: true, schema: { type: string, format: uuid } }], responses: { '204': { description: Desfeito }, '404': { description: Inexistente ou sem acesso }, '409': { description: A caixinha ficaria negativa }, default: { $ref: '#/components/responses/StandardError' } } }
+  /savings/plan:
+    put:
+      operationId: saveSavingsPlan
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [monthlyCents, monthlyRate, months], properties: { monthlyCents: { type: integer, minimum: 0 }, monthlyRate: { type: number, minimum: 0, maximum: 20, description: Percentual ao mês }, months: { type: integer, minimum: 1, maximum: 600 } } } } } }
+      responses: { '200': { description: Plano salvo }, default: { $ref: '#/components/responses/StandardError' } }
+  /consents:
+    get: { operationId: listConsents, responses: { '200': { description: Autorizações concedidas e revogadas }, default: { $ref: '#/components/responses/StandardError' } } }
+    post:
+      operationId: grantConsent
+      description: Registra autorização por finalidade. Hoje só DATA_SYNC (enviar dados do aparelho para a conta, incluindo caixinhas desde os termos 2026-11-25). Idempotente enquanto ativa; uma autorização ativa de termos anteriores é revogada e substituída.
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [purpose, termsVersion], properties: { purpose: { type: string, enum: [DATA_SYNC] }, termsVersion: { type: string, example: '2026-11-25' } } } } } }
+      responses: { '201': { description: Autorização ativa }, '409': { description: Versão de termos desatualizada }, default: { $ref: '#/components/responses/StandardError' } }
+  /consents/{id}:
+    delete: { operationId: revokeConsent, parameters: [{ in: path, name: id, required: true, schema: { type: string, format: uuid } }], responses: { '204': { description: Revogada; bloqueia novas importações }, '404': { description: Inexistente, já revogada ou sem acesso }, default: { $ref: '#/components/responses/StandardError' } } }
+  /offers/compare:
+    post:
+      operationId: compareOffer
+      description: Compara plano atual, parcelamento (dívida fixa) e oferta à vista com o mesmo orçamento. Não envia nem aceita a proposta.
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/OfferInput' } } } }
+      responses: { '200': { description: 'base, installment e cash com months, ok, costCents e entryCents; installment/cash ausentes quando não informados' }, default: { $ref: '#/components/responses/StandardError' } }
+  /plans/diagnose:
+    post:
+      operationId: diagnosePlan
+      description: Juros do mês por dívida contra a parcela cadastrada. Taxa desconhecida usa unknownRate e fica marcada.
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [debts], properties: { debts: { type: array, items: { $ref: '#/components/schemas/PlanDebt' } }, unknownRate: { type: number, minimum: 0 } } } } } }
+      responses: { '200': { description: Lista com monthlyInterestCents, rateKnown e minimumCoversInterest }, default: { $ref: '#/components/responses/StandardError' } }
+  /connections:
+    get: { operationId: listConnections, description: 'Estado real das conexões e provedores configurados neste ambiente. Sem provedor, providers vem vazio. CONECTADO antigo (mais de 24 h) aparece como DESATUALIZADO; consentimento vencido como EXPIRADO.', responses: { '200': { description: 'providers, connections (status NAO_CONECTADO, AGUARDANDO_CONSENTIMENTO, CONECTADO, ATUALIZANDO, DESATUALIZADO, ERRO, EXPIRADO, REVOGADO) e note' }, default: { $ref: '#/components/responses/StandardError' } } }
+  /connections/consent:
+    post: { operationId: startConnectionConsent, description: Inicia o consentimento no ambiente do provedor. Não conecta nada sozinho; o estado muda só por webhook autenticado., requestBody: { required: true, content: { application/json: { schema: { type: object, required: [provider, institution], properties: { provider: { type: string }, institution: { type: string, maxLength: 120 } } } } } }, responses: { '202': { description: Conexão AGUARDANDO_CONSENTIMENTO e redirectUrl do provedor }, '503': { description: Nenhum provedor configurado neste ambiente }, default: { $ref: '#/components/responses/StandardError' } } }
+  /connections/{id}:
+    delete: { operationId: revokeConnection, parameters: [{ in: path, name: id, required: true, schema: { type: string, format: uuid } }], responses: { '204': { description: Revogada no provedor; eventos posteriores não reativam }, '404': { description: Inexistente ou sem acesso }, default: { $ref: '#/components/responses/StandardError' } } }
+  /webhooks/{provider}:
+    post: { operationId: providerWebhook, security: [], description: 'Público. Exige X-Signature válida do provedor, evento com até 10 minutos e id ainda não processado. Eventos mais antigos que o estado atual são ignorados.', parameters: [{ in: path, name: provider, required: true, schema: { type: string } }, { in: header, name: X-Signature, required: true, schema: { type: string } }], responses: { '202': { description: 'status aplicado, ignorado ou duplicado' }, '400': { description: Evento inválido ou fora da janela de tempo }, '401': { description: Assinatura inválida }, '404': { description: Provedor não configurado } } }
+  /explanations:
+    post: { operationId: explainPlan, description: 'Explicação determinística do plano com as dívidas da conta. Todo número citado sai do motor. assistant.available=false enquanto não houver IA configurada com consentimento.', requestBody: { required: true, content: { application/json: { schema: { type: object, required: [method, budgetCents], properties: { method: { type: string, enum: [snow, avalanche] }, budgetCents: { type: integer, minimum: 0 } } } } } }, responses: { '200': { description: 'source, summary, steps, facts, warnings, limits, assistant' }, default: { $ref: '#/components/responses/StandardError' } } }
+  /data:
+    delete:
+      operationId: eraseAccountData
+      description: 'LGPD: apaga orçamento, dívidas, pagamentos, planos, cenários, caixinhas, consentimentos e perfil. A auditoria mantém só ator pseudônimo, ação e horário. O login no provedor OIDC não é afetado.'
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [confirmation], properties: { confirmation: { type: string, enum: ['APAGAR MEUS DADOS'] } } } } } }
+      responses: { '204': { description: Dados apagados }, '400': { description: Confirmação ausente ou incorreta }, default: { $ref: '#/components/responses/StandardError' } }
+  /data/export:
+    get: { operationId: exportData, responses: { '200': { description: 'Formato quita-conta-v1: profile, budget, debts (com import_key), payments, plans, scenarios, savingsGoals, savingsMoves, savingsPlan, consents' }, default: { $ref: '#/components/responses/StandardError' } } }
+  /data/import/preview:
+    post: { operationId: previewImport, requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ImportInput' } } } }, responses: { '200': { description: Contagem do que seria criado ou já existe; nada é gravado }, default: { $ref: '#/components/responses/StandardError' } } }
+  /data/import:
+    post: { operationId: importData, description: Exige consentimento DATA_SYNC ativo na versão atual dos termos (403 se só houver de versão anterior). Repetir a mesma cópia não duplica dívidas nem pagamentos (importKey)., requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ImportInput' } } } }, responses: { '200': { description: Relatório da importação }, '403': { description: Sem consentimento ativo }, default: { $ref: '#/components/responses/StandardError' } } }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  responses:
+    Unauthorized: { description: Sessão ausente ou inválida, content: { application/json: { schema: { $ref: '#/components/schemas/ApiError' } } } }
+    StandardError: { description: Erro padronizado da API, content: { application/json: { schema: { $ref: '#/components/schemas/ApiError' } } } }
+  schemas:
+    ApiError:
+      type: object
+      required: [code, message, field_errors, correlation_id, retryable]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        field_errors: { type: object, additionalProperties: { type: string } }
+        correlation_id: { type: string, format: uuid }
+        retryable: { type: boolean }
+    BudgetInput:
+      type: object
+      required: [incomeCents, essentialsCents, reserveCents]
+      properties:
+        incomeCents: { type: integer, minimum: 0 }
+        essentialsCents: { type: integer, minimum: 0 }
+        reserveCents: { type: integer, minimum: 0 }
+        payDay: { type: integer, minimum: 1, maximum: 31 }
+    DebtInput:
+      type: object
+      required: [creditor, name, balanceCents, minimumCents]
+      properties:
+        creditor: { type: string, maxLength: 120 }
+        name: { type: string, maxLength: 120 }
+        balanceCents: { type: integer, minimum: 0 }
+        monthlyRate: { type: [number, 'null'], minimum: 0 }
+        minimumCents: { type: integer, minimum: 0 }
+        dueDay: { type: [integer, 'null'], minimum: 1, maximum: 31 }
+        essentialRisk: { type: boolean }
+    PaymentInput:
+      type: object
+      required: [amountCents, paidOn]
+      properties:
+        amountCents: { type: integer, minimum: 1 }
+        paidOn: { type: string, format: date }
+    BalanceAdjustmentInput:
+      type: object
+      required: [newBalanceCents]
+      properties:
+        newBalanceCents: { type: integer, format: int64, minimum: 0, description: Saldo informado pelo credor, em centavos }
+    PlanInput:
+      type: object
+      required: [debts, budgetCents, method]
+      properties:
+        budgetCents: { type: integer, minimum: 0 }
+        method: { type: string, enum: [snow, avalanche] }
+        unknownRate: { type: number, minimum: 0, description: Hipótese mensal explícita para taxa desconhecida }
+        extraCents: { type: integer, minimum: 0 }
+        shockCents: { type: integer, minimum: 0 }
+        adjustments:
+          type: array
+          maxItems: 24
+          description: Soma (ou subtrai, se negativo) amountCents ao pagamento nos meses from..to (1 = primeiro mês)
+          items:
+            type: object
+            required: [from, amountCents]
+            properties:
+              from: { type: integer, minimum: 1, maximum: 600 }
+              to: { type: integer, minimum: 1, maximum: 600 }
+              amountCents: { type: integer }
+        debts:
+          type: array
+          items: { $ref: '#/components/schemas/PlanDebt' }
+    PlanDebt:
+      type: object
+      required: [id, name, balanceCents, minimumCents]
+      properties:
+        id: { type: integer }
+        name: { type: string, maxLength: 120 }
+        balanceCents: { type: integer, minimum: 0 }
+        rate: { type: [number, 'null'], minimum: 0 }
+        minimumCents: { type: integer, minimum: 0 }
+        essential: { type: boolean }
+        fixed: { type: boolean, description: Acordo; paga só a parcela e nunca recebe excedente }
+    ImportInput:
+      type: object
+      required: [debts, payments]
+      properties:
+        budget: { type: [object, 'null'], properties: { incomeCents: { type: integer }, essentialsCents: { type: integer }, reserveCents: { type: integer }, payDay: { type: [integer, 'null'] } } }
+        debts: { type: array, maxItems: 500, items: { type: object, required: [importKey, name, balanceCents, minimumCents], properties: { importKey: { type: string, maxLength: 80 }, creditor: { type: string }, name: { type: string }, balanceCents: { type: integer, minimum: 0 }, monthlyRate: { type: [number, 'null'] }, minimumCents: { type: integer, minimum: 0 }, dueDay: { type: [integer, 'null'] }, essentialRisk: { type: boolean }, confirmedAt: { type: [string, 'null'], format: date } } } }
+        payments: { type: array, maxItems: 10000, items: { type: object, required: [importKey, debtImportKey, amountCents, paidOn], properties: { importKey: { type: string }, debtImportKey: { type: string }, amountCents: { type: integer, minimum: 1 }, paidOn: { type: string, format: date } } } }
+        savingsGoals: { type: array, maxItems: 50, description: Opcional, items: { type: object, required: [importKey, name, kind, targetCents], properties: { importKey: { type: string }, name: { type: string, maxLength: 60 }, kind: { type: string, enum: [reserva, objetivo, investimento] }, targetCents: { type: integer, minimum: 0 } } } }
+        savingsMoves: { type: array, maxItems: 20000, description: 'Opcional. Nenhuma caixinha pode terminar negativa.', items: { type: object, required: [importKey, goalImportKey, amountCents, movedOn], properties: { importKey: { type: string }, goalImportKey: { type: string }, amountCents: { type: integer }, movedOn: { type: string, format: date } } } }
+    OfferInput:
+      type: object
+      required: [debts, debtId, budgetCents]
+      properties:
+        debts: { type: array, items: { $ref: '#/components/schemas/PlanDebt' } }
+        debtId: { type: integer }
+        budgetCents: { type: integer, minimum: 0 }
+        method: { type: string, enum: [snow, avalanche] }
+        unknownRate: { type: number, minimum: 0 }
+        entryCents: { type: integer, minimum: 0 }
+        parcelCents: { type: integer, minimum: 0 }
+        installments: { type: integer, minimum: 1, maximum: 600 }
+        cashCents: { type: integer, minimum: 0 }

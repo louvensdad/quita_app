@@ -1,0 +1,18 @@
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: quita
+      POSTGRES_USER: quita
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-quita-local}
+    ports:
+      - "5432:5432"
+    volumes:
+      - quita-postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U quita -d quita"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes:
+  quita-postgres:

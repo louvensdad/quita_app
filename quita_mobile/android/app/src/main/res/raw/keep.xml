@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- O ícone das notificações é referenciado só pelo nome no código Dart: evita que a redução de recursos o remova. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@drawable/ic_stat_quita" />

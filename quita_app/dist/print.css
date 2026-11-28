@@ -1,0 +1,15 @@
+/* Plano para levar: impressão e "Salvar como PDF" */
+@media print {
+  @page { margin: 16mm; }
+  body { background: #fff !important; color: #111 !important; font-size: 11pt; }
+  .sidebar, .topbar, .tabbar, #toast-zone, .no-print, .btn, .skip { display: none !important; }
+  .app { display: block; }
+  .page { max-width: none; padding: 0; animation: none; gap: 12px; }
+  .card, .hero { box-shadow: none !important; border: 1px solid #bbb !important; background: #fff !important; color: #111 !important; break-inside: avoid; }
+  .hero h1, .hero .amount, .hero p, .ring-center b, .ring-center small, .ring-center span { color: #111 !important; }
+  .grid-2, .grid-eq { grid-template-columns: 1fr 1fr; }
+  .print-only { display: block !important; }
+  a { color: #111; text-decoration: none; }
+  [data-privacy="on"] .money { filter: none; }
+}
+.print-only { display: none; }

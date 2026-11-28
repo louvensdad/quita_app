@@ -1,0 +1,995 @@
+<!-- ═════════ APRESENTAÇÃO (onboarding) ═════════ -->
+<main class="entry entry-intro" *ngIf="entry() === 'intro'" aria-labelledby="intro-h">
+  <div class="entry-top"><span></span><button class="btn btn-ghost" type="button" (click)="introStart()">Pular</button></div>
+  <div class="entry-brand">
+    <span class="entry-mark"><q-mark /></span>
+    <p class="entry-name">Quita</p>
+    <p class="entry-slogan">Sua liberdade começa aqui</p>
+  </div>
+  <div class="entry-art" aria-hidden="true">
+    <svg viewBox="0 0 360 150" preserveAspectRatio="xMidYMax meet">
+      <defs><radialGradient id="sun-g"><stop offset="0" stop-color="#FFE27A"/><stop offset=".35" stop-color="#FFCA46" stop-opacity=".9"/><stop offset="1" stop-color="#FFCA46" stop-opacity="0"/></radialGradient>
+        <linearGradient id="path-g" x1="0" x2="1"><stop offset="0" stop-color="#00C875" stop-opacity=".1"/><stop offset=".6" stop-color="#00C875"/><stop offset="1" stop-color="#B7F52C"/></linearGradient></defs>
+      <circle cx="252" cy="78" r="72" fill="url(#sun-g)"/>
+      <path class="art-city" d="M190 116v-30h10v-18h8v18h8v-30h12v30h6v-40h14v40h8v-22h10v22h8v-14h10v14h8v-26h12v40z"/>
+      <path class="art-ground" d="M0 150C70 128 120 120 170 118S280 108 360 112V150Z"/>
+      <path d="M-10 146C70 120 150 132 196 118S280 96 362 100" fill="none" stroke="url(#path-g)" stroke-width="5" stroke-linecap="round"/>
+      <g fill="#03110D"><circle cx="252" cy="70" r="6.5"/><path d="M244.5 79h15l3 20h-5l-1.5 14h-4.5l-1-12h-1l-1 12h-4.5l-1.5-14h-5z"/></g>
+    </svg>
+  </div>
+  <div class="entry-copy" aria-live="polite">
+    <span class="tile-ico"><q-icon [name]="INTRO[introStep()].icon" /></span>
+    <h1 id="intro-h">{{ INTRO[introStep()].title }}</h1>
+    <p>{{ INTRO[introStep()].text }}</p>
+  </div>
+  <div class="entry-dots" role="tablist" aria-label="Passos da apresentação">
+    <button type="button" role="tab" *ngFor="let x of INTRO; let i = index" [attr.aria-selected]="introStep() === i" [attr.aria-label]="'Passo ' + (i + 1) + ' de 3: ' + x.title" (click)="introStep.set(i)"><i></i></button>
+  </div>
+  <div class="entry-actions">
+    <button class="btn btn-primary btn-block" type="button" (click)="introNext()">{{ introStep() < INTRO.length - 1 ? 'Continuar' : 'Começar agora' }}</button>
+    <button class="btn btn-secondary btn-block" type="button" (click)="openAuth('in')">Já tenho uma conta</button>
+    <p class="entry-note"><q-icon name="shield" />Sem conta, seus dados ficam só neste aparelho. Nada é enviado a servidores.</p>
+  </div>
+</main>
+
+<!-- ═════════ ENTRAR / CRIAR CONTA ═════════ -->
+<main class="entry entry-auth" *ngIf="entry() === 'auth'" aria-labelledby="auth-h">
+  <div class="entry-top"><button class="icon-btn" type="button" (click)="closeAuth()" aria-label="Voltar"><q-icon name="back" /></button><span class="entry-logo"><span class="entry-mark sm"><q-mark /></span>Quita</span><span style="width:48px"></span></div>
+  <h1 id="auth-h" tabindex="-1" class="sr-only">{{ authTab() === 'in' ? 'Entrar na conta Quita' : 'Criar conta Quita' }}</h1>
+  <div class="auth-tabs" role="tablist" aria-label="Acesso">
+    <button type="button" role="tab" [attr.aria-selected]="authTab() === 'in'" (click)="authTab.set('in'); authError.set('')">Entrar</button>
+    <button type="button" role="tab" [attr.aria-selected]="authTab() === 'up'" (click)="authTab.set('up'); authError.set('')">Criar conta</button>
+  </div>
+  <div class="callout callout-warn" *ngIf="!auth.configured()"><q-icon name="lock" /><div><b>Login não configurado</b><p>Este ambiente ainda não tem um provedor de login. Você pode usar o Quita sem conta: os dados ficam só neste aparelho.</p></div></div>
+  <form class="stack auth-form" (ngSubmit)="authSubmit()" novalidate>
+    <label class="field">E-mail<span class="input-ico"><q-icon name="user" /><input class="input" name="authEmail" type="email" autocomplete="email" inputmode="email" placeholder="voce@exemplo.com" [(ngModel)]="authEmail" [disabled]="!auth.configured() || authBusy()" [attr.aria-invalid]="authError() ? true : null" aria-describedby="auth-help"></span></label>
+    <p id="auth-help" class="auth-help"><q-icon name="lock" /><span>{{ authTab() === 'in' ? 'A senha é digitada na página segura do provedor de login, não no app. A recuperação de senha também fica lá.' : 'O cadastro é concluído na página segura do provedor de login. O app não guarda sua senha.' }}</span></p>
+    <p class="auth-error" role="alert" *ngIf="authError()">{{ authError() }}</p>
+    <button class="btn btn-primary btn-block" type="submit" [disabled]="!auth.configured() || authBusy()">{{ authBusy() ? 'Abrindo…' : authTab() === 'in' ? 'Continuar para entrar' : 'Continuar para criar conta' }}</button>
+  </form>
+  <div class="auth-or"><span>ou</span></div>
+  <button class="btn btn-secondary btn-block" type="button" (click)="closeAuth()">Continuar sem conta</button>
+  <p class="entry-note"><q-icon name="shield" />Login com Google ou Apple aparece aqui só quando estiver configurado no provedor. Sem conta, seus dados ficam só neste aparelho.</p>
+</main>
+
+<a class="skip" href="#main" [hidden]="entry()">Ir para o conteúdo</a>
+<div class="app" [hidden]="entry()">
+  <aside class="sidebar" aria-label="Navegação principal">
+    <a class="brand" href="#home" (click)="$event.preventDefault(); go('home')" aria-label="Quita, início"><span class="mark"><q-mark /></span><span><b>Quita</b><small>Sua liberdade começa aqui</small></span></a>
+    <ng-container *ngFor="let g of GROUPS">
+      <div class="nav-label" *ngIf="g[0]">{{ g[0] }}</div>
+      <a class="nav-item" *ngFor="let k of g[1]" [href]="'#' + k" (click)="$event.preventDefault(); go(k)" [attr.aria-current]="page() === k ? 'page' : null"><q-icon [name]="PAGES[k][1]" /><span class="t">{{ PAGES[k][0] }}</span><span class="count" *ngIf="k === 'home' && attentionCount()">{{ attentionCount() }}</span></a>
+    </ng-container>
+    <div class="sidebar-foot"><div class="privacy-note"><q-icon name="shield" /><span>{{ accountMode() ? 'Seus dados ficam na sua conta Quita. Nada é compartilhado com credores ou bancos.' : 'Seus dados ficam só neste aparelho. Nada é enviado a servidores.' }}</span></div></div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar" id="topbar">
+      <a class="m-brand" href="#home" (click)="$event.preventDefault(); go('home')" aria-label="Quita, início"><span class="mark"><q-mark /></span><span class="m-brand-t"><b>Quita</b><small>Sua liberdade começa aqui.</small></span></a>
+      <span class="crumb">{{ crumb() }}</span>
+      <div class="actions">
+        <button class="btn btn-secondary btn-sm" type="button" *ngIf="auth.configured() && !auth.authenticated()" (click)="openAuth()"><q-icon name="lock" />Entrar</button>
+        <button class="btn btn-secondary btn-sm hide-m" type="button" *ngIf="auth.authenticated()" (click)="auth.logout()">Sair</button>
+        <button class="btn btn-secondary btn-sm hide-m" type="button" (click)="openPalette()" aria-label="Buscar ou ir para (Ctrl K)"><q-icon name="search" />Buscar <span class="kbd">Ctrl K</span></button>
+        <button class="btn btn-secondary btn-icon" type="button" (click)="togglePrivacy()" aria-label="Alternar modo discreto" [attr.aria-pressed]="privacy()" style="width:40px;min-height:40px"><q-icon [name]="privacy() ? 'eyeOff' : 'eye'" /></button>
+        <button class="btn btn-primary hide-m" type="button" (click)="openNewDebt()"><q-icon name="plus" />Nova dívida</button>
+        <button class="icon-btn" type="button" (click)="openDialog('alerts')" [attr.aria-label]="attentionCount() ? 'Avisos: ' + attentionCount() + ' pedem atenção' : 'Avisos'"><q-icon name="bell" /><span class="dot" *ngIf="attentionCount()" aria-hidden="true"></span></button>
+        <button class="icon-btn" type="button" (click)="go('settings')" aria-label="Meu espaço" [attr.aria-current]="page() === 'settings' ? 'page' : null"><q-icon name="user" /></button>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1"><div class="page enter" id="view" *ngIf="d() as D">
+      <div class="callout callout-danger" role="alert" *ngIf="error()"><q-icon name="alert" /><div><b>Cálculo indisponível</b><p>{{ error() }}</p></div></div>
+      <div class="callout callout-danger" role="alert" *ngIf="!accountMode() && !local.storageAvailable()"><q-icon name="alert" /><div><b>Seus dados não foram salvos</b><p>O navegador recusou o armazenamento. Exporte uma cópia antes de sair.</p><button class="btn btn-secondary btn-sm" type="button" (click)="exportData()">Exportar agora</button></div></div>
+      <div class="callout" *ngIf="!accountMode() && local.migratedFrom()"><q-icon name="info" /><div><b>Seus dados foram atualizados</b><p>Copiamos o que estava em {{ local.migratedFrom() }} para o formato atual. A cópia antiga continua guardada neste navegador.</p></div></div>
+      <div class="callout callout-warn" *ngIf="sessionExpired()"><q-icon name="lock" /><div><b>Sua sessão expirou</b><p>Entre novamente para ver e alterar os dados da conta.</p><button class="btn btn-secondary btn-sm" type="button" *ngIf="auth.configured()" (click)="openAuth()">Entrar</button></div></div>
+
+      <!-- ═════════ HOJE ═════════ -->
+      <ng-container *ngIf="page() === 'home'">
+        <div class="page-head hello" style="padding:0">
+          <div>
+            <div class="row-wrap" style="margin-bottom:6px">
+              <span class="badge badge-warn" *ngIf="demo() && !accountMode()"><q-icon name="info" />Dados de exemplo</span>
+              <span class="badge badge-ok" *ngIf="!demo() && !accountMode()"><q-icon name="shield" />Seus dados, neste aparelho</span>
+              <span class="badge badge-ok" *ngIf="accountMode()"><q-icon name="shield" />Dados da sua conta</span>
+              <span class="muted" style="font-size:var(--fs-sm)">{{ dateLong() }}</span>
+            </div>
+            <h1>Olá, {{ firstName() }}</h1>
+            <p>{{ activeDebts().length ? 'Vamos em frente! Sua jornada para quitar as dívidas continua.' : debts().length ? 'Você zerou as dívidas. Agora é cuidar do que vem depois.' : 'Seu espaço para organizar o mês e começar a quitar.' }}</p>
+          </div>
+          <button class="btn btn-secondary no-print" type="button" (click)="openDialog('tight')"><q-icon name="refresh" />Este mês está apertado</button>
+        </div>
+
+        <section class="k-hero" aria-labelledby="avail-h">
+          <div class="k-hero-main">
+            <div class="k-amount money">{{ money(D.avail) }}</div>
+            <div class="row" style="gap:8px"><span id="avail-h" class="k-label">Disponível no orçamento</span><button class="icon-btn k-eye" type="button" (click)="togglePrivacy()" [attr.aria-pressed]="privacy()" [attr.aria-label]="privacy() ? 'Mostrar valores' : 'Ocultar valores'"><q-icon [name]="privacy() ? 'eyeOff' : 'eye'" /></button></div>
+            <small>Renda menos essencial e reserva. Não é saldo bancário.</small>
+          </div>
+          <svg class="k-spark" viewBox="0 0 200 60" aria-hidden="true" preserveAspectRatio="none"><path d="M0 55 C40 52 60 44 90 38 S140 8 160 14 S190 30 200 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          <button class="k-new no-print" type="button" (click)="openNewDebt()" [disabled]="sessionExpired()"><q-icon name="plus" /><span>Nova dívida</span></button>
+        </section>
+
+        <section class="card k-progress" aria-labelledby="prog-h" *ngIf="debts().length">
+          <div class="grow stack" style="gap:10px">
+            <h2 id="prog-h">Progresso para a liberdade</h2>
+            <p *ngIf="D.paid > 0">Você já abateu {{ num(progress(), 0) }}% do total das suas dívidas. Continue assim!</p>
+            <p *ngIf="D.paid <= 0">Registre o primeiro pagamento para acompanhar o progresso real.</p>
+            <div class="progress-line" role="progressbar" aria-label="Progresso de quitação" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="D.paid > 0 ? num(progress(), 0) : null" [attr.aria-valuetext]="D.paid > 0 ? num(progress(), 0) + '%' : 'Sem pagamentos registrados'"><i [style.width.%]="D.paid > 0 ? progress() : 0"></i></div>
+          </div>
+          <div class="k-ring" aria-hidden="true">
+            <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="48" fill="none" class="k-ring-bg" stroke-width="11"/><circle *ngIf="D.paid > 0" cx="60" cy="60" r="48" fill="none" class="k-ring-fg" stroke-width="11" stroke-linecap="round" [attr.stroke-dasharray]="ringDash(D.paid > 0 ? progress() : 0, 48)" transform="rotate(-90 60 60)"/></svg>
+            <b>{{ D.paid > 0 ? num(progress(), 0) + '%' : '—' }}</b>
+          </div>
+        </section>
+
+        <div class="k-tiles" *ngIf="debts().length">
+          <div class="k-tile"><q-icon name="debts" /><div><small>Total inicial</small><b class="money">{{ money(D.total + D.paid) }}</b></div></div>
+          <div class="k-tile ok"><q-icon name="calendar" /><div><small>Pago</small><b class="money">{{ money(D.paid) }}</b></div></div>
+          <div class="k-tile gold"><q-icon name="plan" /><div><small>Falta</small><b class="money">{{ money(D.total) }}</b></div></div>
+        </div>
+
+        <section class="phase-strip" aria-labelledby="phase-h">
+          <ol class="phase-steps" aria-label="Fases da jornada">
+            <li *ngFor="let k of phaseOrder" [attr.data-step]="k" [class.current]="phase() === k" [attr.aria-current]="phase() === k ? 'step' : null"><i aria-hidden="true"></i>{{ PHASES[k].label }}</li>
+          </ol>
+          <div class="phase-copy"><h2 id="phase-h"><q-icon [name]="PHASES[phase()].icon" />{{ PHASES[phase()].label }}</h2><p>{{ phaseText() }}</p></div>
+          <button class="btn btn-secondary btn-sm no-print" type="button" (click)="go('save')"><q-icon name="piggy" />{{ phase() === 'venceu' ? 'Guardar e investir' : 'Minha reserva' }}</button>
+        </section>
+
+        <div class="callout" *ngFor="let a of topAlerts().slice(0, 2)" [class.callout-danger]="a.level === 'danger'" [class.callout-warn]="a.level === 'warn'" [attr.role]="a.level === 'danger' ? 'alert' : 'note'">
+          <q-icon [name]="a.level === 'info' ? 'info' : 'alert'" /><div><b>{{ a.title }}</b><p>{{ a.text }}</p><button class="btn btn-secondary btn-sm" type="button" *ngIf="a.action" (click)="alertAction(a)">{{ a.action.label }}</button></div>
+        </div>
+        <button class="btn btn-ghost btn-sm" type="button" *ngIf="topAlerts().length > 2" (click)="go('plan')" style="justify-self:start">Ver mais {{ topAlerts().length - 2 }} {{ topAlerts().length - 2 === 1 ? 'aviso' : 'avisos' }}</button>
+
+        <section class="hero" aria-labelledby="hero-h" *ngIf="prio() as p; else heroEmpty">
+          <div>
+            <div class="eyebrow"><i></i>Foco deste mês{{ demo() && !accountMode() ? ' · exemplo' : '' }}</div>
+            <h1 id="hero-h">{{ p.name }}</h1>
+            <div class="amount money">{{ money(prioPay()) }}</div>
+            <p>Este mês, para {{ p.name }}. {{ p.day ? 'Vence no dia ' + p.day + '.' : 'Vencimento não informado.' }} As parcelas das outras dívidas continuam em dia.</p>
+            <div class="row-wrap" style="margin-top:18px">
+              <button class="btn btn-lime" type="button" (click)="openPay(prioDebt()!, prioPay())"><q-icon name="check" />Registrar pagamento</button>
+              <button class="btn btn-secondary" type="button" (click)="go('plan')">Ver meu plano</button>
+            </div>
+            <details><summary>Por que esta ordem?</summary><p>{{ whyText() }}</p></details>
+          </div>
+          <div>
+            <div class="ring-wrap">
+              <svg viewBox="0 0 120 120" width="220" height="220" role="img" [attr.aria-label]="num(progress(), 0) + '% do total já pago'"><circle cx="60" cy="60" r="46" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="9"/><circle cx="60" cy="60" r="46" fill="none" style="stroke:var(--lime)" stroke-width="9" stroke-linecap="round" [attr.stroke-dasharray]="ringDash(progress())" transform="rotate(-90 60 60)"/></svg>
+              <div class="ring-center"><small>{{ D.sim.ok ? 'Previsão de quitação' : 'Previsão' }}</small><b>{{ D.sim.ok ? (D.sim.months ? endLabel(D.sim.months) : 'Agora') : 'Sem previsão' }}</b><span>{{ D.sim.ok ? (D.sim.months ? D.sim.months + (D.sim.months === 1 ? ' mês' : ' meses') + ' no seu ritmo' : 'Plano concluído') : 'Ajuste o valor mensal' }}</span></div>
+            </div>
+            <div class="conf"><span class="badge"><q-icon [name]="D.conf.level === 'alta' ? 'shield' : 'info'" />{{ D.conf.label }}</span></div>
+            <p style="text-align:center;font-size:var(--fs-xs);margin-top:10px" *ngIf="D.unknown">Previsão otimista: {{ D.unknown }} dívida{{ D.unknown > 1 ? 's' : '' }} sem taxa.</p>
+          </div>
+        </section>
+        <ng-template #heroEmpty>
+          <section class="hero"><div><div class="eyebrow"><i></i>{{ debts().length ? 'Tudo quitado' : 'Seu novo começo' }}</div>
+            <h1 *ngIf="debts().length">Sem dívidas <em>em andamento</em>.</h1><h1 *ngIf="!debts().length">Comece pelo seu <em>orçamento</em>.</h1>
+            <p>{{ debts().length ? 'Você chegou ao zero. Quando quiser, planeje a reserva e as próximas metas.' : 'Informe renda e essencial, depois cadastre as dívidas. O plano aparece sozinho.' }}</p>
+            <div class="row-wrap" style="margin-top:18px"><button class="btn btn-lime" type="button" *ngIf="debts().length" (click)="go('save')"><q-icon name="piggy" />Começar a guardar</button><button class="btn" type="button" [ngClass]="debts().length ? 'btn-secondary' : 'btn-lime'" (click)="income ? openNewDebt() : go('budget')">{{ income ? 'Cadastrar dívida' : 'Começar agora' }}</button></div></div>
+            <div class="ring-wrap"><svg viewBox="0 0 120 120" width="220" height="220" aria-hidden="true"><circle cx="60" cy="60" r="46" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="9"/><circle cx="60" cy="60" r="46" fill="none" style="stroke:var(--lime)" stroke-width="9" stroke-linecap="round" [attr.stroke-dasharray]="ringDash(debts().length ? 100 : 0)" transform="rotate(-90 60 60)"/></svg><div class="ring-center"><small>{{ debts().length ? 'Conquista' : 'Primeiro passo' }}</small><b>{{ debts().length ? 'Zerado' : 'Vamos lá' }}</b></div></div>
+          </section>
+        </ng-template>
+
+        <div class="grid-eq k-pair">
+          <div class="card stat"><span class="label"><q-icon name="plan" />Plano mensal</span><span class="value money">{{ money(monthly) }}</span><span class="hint">Parcelas somam <span class="money">{{ money(D.mins) }}</span></span></div>
+          <div class="card stat" [class.danger]="D.margin < 0"><span class="label"><q-icon name="budget" />Margem do mês</span><span class="value money">{{ money(D.margin) }}</span><span class="hint">{{ D.margin < 0 ? 'Plano acima da renda' : 'Depois de essencial, reserva e plano' }}</span></div>
+        </div>
+
+        <div class="grid-2">
+          <section class="card stack" aria-labelledby="ck-h" *ngIf="checklistRows().length; else noChecklist">
+            <div class="card-head"><div><h2 id="ck-h">O que pagar este mês</h2><p>{{ checklistPaid() }} de {{ checklistRows().length }} registrados em {{ M().MONTHS_FULL[now.getMonth()] }}</p></div><span class="badge badge-quiet money">{{ money(checklistTotal()) }}</span></div>
+            <div class="progress-line" role="progressbar" [attr.aria-label]="'Pagamentos registrados neste mês: ' + checklistPaid() + ' de ' + checklistRows().length" aria-valuemin="0" [attr.aria-valuemax]="checklistRows().length" [attr.aria-valuenow]="checklistPaid()"><i [style.width.%]="checklistPaid() / checklistRows().length * 100"></i></div>
+            <div class="list">
+              <div class="check-row" *ngFor="let x of checklistRows()" [class.paid]="x.paid">
+                <span class="tick"><q-icon name="check" /></span>
+                <div class="grow"><div class="title-sm">{{ x.debt.name }}</div><div class="sub">{{ x.debt.dueDay ? 'Dia ' + x.debt.dueDay + ' · ' : '' }}{{ dueText(x.days) }}{{ x.focus ? ' · foco do mês' : '' }}</div></div>
+                <div class="right"><div class="title-sm money">{{ money(x.amount) }}</div></div>
+                <span class="badge badge-ok" *ngIf="x.paid">Pago</span>
+                <button class="btn btn-secondary btn-sm" type="button" *ngIf="!x.paid" (click)="openPay(x.debt, x.amount)">Registrar</button>
+              </div>
+            </div>
+            <p class="muted" style="font-size:var(--fs-xs)">Valores do primeiro mês do plano. Registrar não faz transferência bancária.</p>
+          </section>
+          <ng-template #noChecklist><div></div></ng-template>
+          <section class="card stack" aria-labelledby="bc-h">
+            <div class="card-head"><div><h2 id="bc-h" class="k-title-ico"><q-icon name="budget" />Visão do mês</h2><p>O essencial e a reserva ficam protegidos antes do plano.</p></div><button class="btn btn-ghost btn-sm" type="button" (click)="go('budget')">Ajustar</button></div>
+            <div class="k-month">
+              <ul class="k-month-list">
+                <li *ngFor="let b of monthBars()"><i [style.background]="b.color"></i><span>{{ b.label === 'Despesas' ? 'Essenciais' : b.label === 'Dívidas' ? 'Plano dívidas' : b.label }}</span><b class="money">{{ money(b.value) }}</b></li>
+              </ul>
+              <div class="k-bars" role="img" [attr.aria-label]="'Renda ' + money(income) + ', essenciais ' + money(expenses) + ', plano de dívidas ' + money(monthly) + ', reserva ' + money(reserve)">
+                <div class="k-bar" *ngFor="let b of monthBars()"><div class="k-bar-track"><i [style.height.%]="b.h" [style.background]="b.color"></i></div><small>{{ b.label }}</small></div>
+              </div>
+            </div>
+            <div class="k-margin" [class.bad]="D.margin < 0"><span>{{ D.margin < 0 ? 'Passa da renda em' : 'Margem do mês' }}</span><b class="money">{{ money(D.margin < 0 ? -D.margin : D.margin) }}</b></div>
+            <p class="muted" style="font-size:var(--fs-sm)">A reserva não conta como dinheiro para pagar dívidas.</p>
+          </section>
+        </div>
+
+        <button class="k-cta no-print" type="button" *ngIf="activeDebts().length" (click)="go('plan')"><q-icon name="target" /><span>Ver meu plano de quitação</span><q-icon name="chevron" /></button>
+
+        <section class="card stack" aria-labelledby="ch-h" *ngIf="activeDebts().length">
+          <div class="card-head"><div><h2 id="ch-h">{{ homeChart() === 'mix' ? 'Para onde vai o seu dinheiro' : 'Um caminho até o zero' }}</h2><p>{{ homeChart() === 'mix' ? 'Quanto de cada pagamento reduz a dívida e quanto vira juros.' : 'Seu saldo projetado, mês a mês, com ' + (method() === 'snow' ? 'bola de neve' : 'avalanche') + '.' }}</p></div>
+            <div class="seg" role="group" aria-label="Tipo de gráfico"><button type="button" (click)="homeChart.set('line')" [attr.aria-pressed]="homeChart() !== 'mix'">Saldo</button><button type="button" (click)="homeChart.set('mix')" [attr.aria-pressed]="homeChart() === 'mix'">Juros</button></div></div>
+          <ng-container *ngIf="homeChart() === 'line'"><ng-container *ngTemplateOutlet="chartTpl; context: { $implicit: lineChart([{ name: 'Saldo projetado', points: D.sim.points, color: 'var(--chart-1)' }]) }"></ng-container></ng-container>
+          <ng-container *ngIf="homeChart() === 'mix'"><ng-container *ngTemplateOutlet="compTpl; context: { $implicit: compBars(D.sim.schedule) }"></ng-container></ng-container>
+          <p class="muted" style="font-size:var(--fs-xs)">Estimativa com os valores informados. Não inclui multas, seguros nem novos gastos.</p>
+        </section>
+
+        <section class="card stack" aria-labelledby="ms-h">
+          <div class="card-head"><div><h2 id="ms-h">Marcos da jornada</h2><p>Cada passo real conta. O progresso muda se você corrigir saldos ou cadastrar novas dívidas.</p></div></div>
+          <div class="milestones"><div class="milestone" *ngFor="let m of milestones()" [class.reached]="m.reached"><q-icon [name]="m.icon" /><b>{{ m.title }}</b><small>{{ m.reached ? 'Conquistado · ' + m.text : m.text }}</small></div></div>
+        </section>
+      </ng-container>
+
+      <!-- ═════════ DÍVIDAS ═════════ -->
+      <ng-container *ngIf="page() === 'debts'">
+        <button class="fab-float no-print" type="button" (click)="openNewDebt()" [disabled]="sessionExpired()" aria-label="Nova dívida"><q-icon name="plus" /></button>
+        <header class="page-head k-head"><div><h1>Dívidas</h1><p>Organize, acompanhe e quite suas dívidas. Corrigir um saldo é diferente de registrar um pagamento.</p></div><button class="btn btn-primary hide-m-btn" type="button" (click)="openNewDebt()" [disabled]="sessionExpired()"><q-icon name="plus" />Nova dívida</button><span class="k-art" aria-hidden="true"><q-icon name="debts" /></span></header>
+        <section class="k-summary" aria-label="Resumo das dívidas">
+          <div class="k-summary-main"><span class="k-label">Total em aberto</span><b class="k-amount money">{{ money(D.total) }}</b>
+            <span class="k-pill"><q-icon name="debts" />{{ activeDebts().length }} {{ activeDebts().length === 1 ? 'dívida ativa' : 'dívidas ativas' }}</span></div>
+          <div class="k-ring k-ring-dark" aria-hidden="true"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="48" fill="none" class="k-ring-bg" stroke-width="11"/><circle *ngIf="D.paid > 0" cx="60" cy="60" r="48" fill="none" class="k-ring-fg" stroke-width="11" stroke-linecap="round" [attr.stroke-dasharray]="ringDash(progress(), 48)" transform="rotate(-90 60 60)"/></svg><b>{{ D.paid > 0 ? num(progress(), 0) + '%' : '—' }}<small *ngIf="D.paid > 0">pago</small></b></div>
+          <span class="sr-only">{{ D.paid > 0 ? num(progress(), 0) + '% do total já pago' : 'Nenhum pagamento registrado ainda' }}</span>
+        </section>
+        <div class="callout callout-warn" *ngIf="D.unknown"><q-icon name="alert" /><div><b>{{ D.unknown }} sem taxa de juros</b><p>Taxa não informada não é zero. Você pode calcular a taxa pela parcela ao editar a dívida.</p></div></div>
+        <div class="callout callout-soft" *ngIf="accountMode()"><q-icon name="info" /><div><b>Registros na conta não mudam o saldo</b><p>Na conta, pagamentos ficam no histórico e o saldo só muda quando você corrige o cadastro. Assim nenhum número muda sem você ver.</p></div></div>
+        <div class="chips k-filters" role="group" aria-label="Filtro"><button class="chip" type="button" *ngFor="let x of DEBT_FILTERS" (click)="debtFilter.set(x[0])" [attr.aria-pressed]="debtFilter() === x[0]"><i class="dot" *ngIf="x[0] === 'late'" style="background:var(--k-error)"></i><i class="dot" *ngIf="x[0] === 'paid'" style="background:var(--k-primary)"></i>{{ x[1] }} ({{ debtCount(x[0]) }})</button></div>
+        <p class="muted" style="font-size:var(--fs-sm)">Parcelas somam <span class="money">{{ money(D.mins) }}</span> por mês. Valores e filtros vêm da mesma lista.</p>
+        <div class="stack">
+          <article class="debt-card" *ngFor="let x of filteredDebts()" [class.done]="debtStatus(x) === 'paid'" [class.late]="debtStatus(x) === 'late'">
+            <div class="debt-top">
+              <div class="avatar" [class.done]="x.balance <= 0.005" [class.essential]="x.essential && x.balance > 0.005" aria-hidden="true"><q-icon name="check" *ngIf="x.balance <= 0.005" /><ng-container *ngIf="x.balance > 0.005">{{ initials(x.name) }}</ng-container></div>
+              <div class="grow">
+                <div class="title-sm debt-name">{{ x.name }}</div>
+                <div class="sub">{{ x.rate !== null ? rateText(x) : 'Taxa não informada' }} · parcela <span class="money">{{ money(x.minimum) }}</span></div>
+              </div>
+              <div class="debt-right">
+                <span class="badge" [ngClass]="debtStatus(x) === 'late' ? 'badge-danger' : 'badge-ok'"><q-icon [name]="debtStatus(x) === 'late' ? 'alert' : 'check'" />{{ debtStatus(x) === 'paid' ? 'Quitada' : debtStatus(x) === 'late' ? 'Atrasada' : 'Em dia' }}</span>
+                <button class="debt-open money" type="button" (click)="openDetail(x)" [attr.aria-label]="'Abrir ' + x.name + ', saldo ' + money(x.balance)">{{ money(x.balance) }}<q-icon name="chevron" /></button>
+              </div>
+            </div>
+            <div class="badges">
+              <span class="badge badge-warn" *ngIf="x.essential"><q-icon name="alert" />Essencial em risco</span>
+              <ng-container *ngIf="x.balance > 0.005">
+                <span class="badge badge-warn" *ngIf="x.rate === null">Taxa não informada</span>
+                <span class="badge badge-quiet" *ngIf="daysSince(x) === null">Saldo sem confirmação</span>
+                <span class="badge badge-warn" *ngIf="daysSince(x) !== null && daysSince(x)! > 35"><q-icon name="clock" />Saldo de {{ daysSince(x) }} dias atrás</span>
+                <span class="badge badge-ok" *ngIf="daysSince(x) !== null && daysSince(x)! <= 35"><q-icon name="check" />Confirmado {{ daysSince(x) === 0 ? 'hoje' : 'há ' + daysSince(x) + (daysSince(x) === 1 ? ' dia' : ' dias') }}</span>
+              </ng-container>
+            </div>
+            <ng-container *ngIf="debtPct(x) as pc">
+              <div class="debt-bar"><div class="progress-line" role="progressbar" [attr.aria-label]="'Pago de ' + x.name" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="Math.round(pc)"><i [style.width.%]="pc"></i></div><span>{{ num(pc, 0) }}%</span></div>
+            </ng-container>
+            <div class="debt-foot"><span>Pago: <b class="money">{{ money(debtPaid(x)) }}</b></span><span>{{ x.dueDay ? 'Vence dia ' + x.dueDay + (x.balance > 0.005 && nextDueDays(x) !== null ? ' · ' + (nextDueDays(x) === 0 ? 'hoje' : 'em ' + nextDueDays(x) + 'd') : '') : 'Vencimento não informado' }}</span></div>
+            <div class="sub">{{ payoffText(x) }}</div>
+            <div class="acts"><button class="btn btn-primary btn-sm" type="button" *ngIf="x.balance > 0.005 && !sessionExpired()" (click)="openPay(x)">Pagar</button><button class="btn btn-secondary btn-sm" type="button" (click)="openDetail(x)">Detalhes</button></div>
+          </article>
+          <div class="card empty" *ngIf="!filteredDebts().length"><div class="mark"><q-icon name="debts" /></div>
+            <h2>{{ debtFilter() === 'paid' ? 'Sua próxima conquista aparece aqui' : debtFilter() === 'all' ? 'Um lugar para organizar tudo' : 'Nenhuma dívida neste filtro' }}</h2>
+            <p>{{ debtFilter() === 'paid' ? 'Registre pagamentos até zerar uma dívida.' : debtFilter() === 'all' ? 'Adicione suas dívidas, uma de cada vez. Sem pressa.' : 'Escolha outro filtro para ver as demais.' }}</p>
+            <button class="btn btn-primary" type="button" *ngIf="debtFilter() === 'all'" (click)="openNewDebt()"><q-icon name="plus" />Adicionar a primeira</button></div>
+        </div>
+        <section class="card stack" aria-labelledby="hs-h">
+          <div class="card-head"><div><h2 id="hs-h">Histórico</h2><p>Pagamentos e ajustes registrados por você. Não são comprovantes bancários.</p></div><b class="num money">{{ money(D.paid) }}</b></div>
+          <div class="list">
+            <div class="list-row" *ngFor="let h of historyRows()">
+              <div class="avatar" [class.done]="h.kind === 'payment'" style="width:34px;height:34px;border-radius:10px"><q-icon [name]="h.kind === 'adjustment' ? 'edit' : h.kind === 'reversal' ? 'refresh' : 'check'" /></div>
+              <div class="grow"><div class="title-sm">{{ h.name }}</div><div class="sub">{{ h.date }} · {{ h.note ? h.note : h.kind === 'adjustment' ? 'ajuste de saldo (não é pagamento)' : h.kind === 'reversal' ? 'reversão de registro' : h.reversed ? 'pagamento registrado, revertido' : 'pagamento registrado' }}</div></div>
+              <div class="right title-sm money" [class.good]="h.kind === 'payment' && !h.reversed">{{ h.kind === 'adjustment' ? (h.amount > 0 ? '+ ' : '− ') + money(h.amount < 0 ? -h.amount : h.amount) : money(h.amount) }}</div>
+              <button class="btn btn-ghost btn-sm" type="button" *ngIf="h.undoable && !sessionExpired()" (click)="undo(h)">Desfazer</button>
+            </div>
+            <div class="empty" *ngIf="!historyRows().length"><div class="mark"><q-icon name="flag" /></div><h3>Seu primeiro pagamento aparece aqui</h3><p>Registre o que você pagar. {{ accountMode() ? 'O histórico fica na sua conta.' : 'O histórico fica neste aparelho.' }}</p></div>
+          </div>
+          <button class="btn btn-ghost btn-sm" type="button" *ngIf="nextPaymentCursor()" (click)="loadMorePayments()" style="justify-self:start">Carregar registros anteriores</button>
+        </section>
+      </ng-container>
+
+      <!-- ═════════ PLANO ═════════ -->
+      <ng-container *ngIf="page() === 'plan'">
+        <ng-container *ngIf="activeDebts().length; else planEmpty">
+          <header class="page-head k-head"><div><h1>Meu plano</h1><p>Escolha a melhor estratégia para quitar suas dívidas. Dois caminhos, mesma base.</p></div>
+            <div class="row-wrap hide-m-btn"><button class="btn btn-secondary no-print" type="button" *ngIf="auth.authenticated()" (click)="savePlanVersion()"><q-icon name="download" />Guardar versão na conta</button><button class="btn btn-secondary no-print" type="button" (click)="printPlan()"><q-icon name="print" />Plano para levar</button></div><span class="k-art" aria-hidden="true"><q-icon name="target" /></span></header>
+          <div class="print-only"><h2>Quita · plano de quitação</h2><p>Gerado em {{ formatDate(todayIso) }}. Estimativa com os valores informados, sem multas, seguros ou novos gastos.</p></div>
+          <div class="callout callout-soft" *ngIf="savedPlan() as sp"><q-icon name="info" /><div><b>Versão {{ sp.version }} guardada em {{ sp.createdAt | date:'dd/MM/yyyy HH:mm' }}</b><p>{{ sp.method === 'snow' ? 'Bola de neve' : 'Avalanche' }}, <span class="money">{{ money(sp.budgetCents / 100) }}</span> por mês: {{ sp.result.ok ? sp.result.months + ' meses' : 'sem previsão' }} e <span class="money">{{ money(sp.result.interestCents / 100) }}</span> de juros estimados naquele dia. Motor {{ sp.engineVersion }}.</p></div></div>
+
+          <section class="stack" aria-labelledby="cmp-h">
+            <h2 id="cmp-h" class="sr-only">Escolha a estratégia</h2>
+            <div class="auth-tabs k-seg no-print" role="radiogroup" aria-label="Estratégia do plano">
+              <button type="button" role="radio" *ngFor="let m of ['snow', 'avalanche']" [attr.aria-checked]="method() === m" (click)="setMethod($any(m))">{{ m === 'snow' ? 'Bola de neve' : 'Avalanche' }}</button>
+            </div>
+            <div class="grid-eq k-strats">
+              <div class="strategy" *ngFor="let m of ['snow', 'avalanche']" [class.selected]="method() === m">
+                <ng-container *ngIf="(m === 'snow' ? D.snow : D.aval) as r">
+                  <span class="tile-ico k-strat-ico"><q-icon [name]="m === 'snow' ? 'snow' : 'avalanche'" /></span>
+                  <h3>{{ m === 'snow' ? 'Bola de neve' : 'Avalanche' }}</h3>
+                  <p>{{ m === 'snow' ? 'Pague as menores dívidas primeiro. Cada dívida encerrada libera uma parcela.' : 'Pague as maiores taxas primeiro. O foco é pagar menos juros.' }}</p>
+                  <div class="big">{{ r.ok ? r.months + (r.months === 1 ? ' mês' : ' meses') : 'Sem previsão' }}</div>
+                  <div class="sub"><ng-container *ngIf="r.ok"><span class="money">{{ money(r.interest) }}</span> em juros estimados</ng-container><ng-container *ngIf="!r.ok">Não quita em até {{ r.horizon }} meses</ng-container></div>
+                  <button class="btn btn-block" [class.btn-secondary]="method() === m" [class.btn-primary]="method() !== m" type="button" (click)="setMethod($any(m))" [disabled]="method() === m">{{ method() === m ? 'Estratégia em uso' : 'Usar esta estratégia' }}</button>
+                </ng-container>
+              </div>
+            </div>
+            <div class="verdict"><q-icon name="spark" /><div>
+              <b>{{ D.snow.ok && D.aval.ok ? (strategyDiff() < 0.01 ? 'As duas custam o mesmo nestes dados.' : 'Diferença estimada de ' + money(strategyDiff()) + ' em juros.') : 'Primeiro, encontre um valor mensal possível.' }}</b>
+              <p style="font-size:var(--fs-sm);margin-top:4px">{{ D.snow.ok && D.aval.ok ? (strategyDiff() < 0.01 ? 'Escolha a que mais ajuda você a manter o ritmo.' : (D.aval.interest < D.snow.interest ? 'A avalanche paga menos juros. A bola de neve dá vitórias mais cedo. As duas funcionam se você mantiver o ritmo.' : 'Nestes dados a bola de neve também é a mais barata.')) : 'Se os juros crescem mais que o pagamento, o prazo fica indefinido.' }} Dívidas marcadas como essenciais vêm primeiro nas duas.</p></div></div>
+          </section>
+
+          <section class="card stack" aria-labelledby="cur-h">
+            <div class="card-head"><h2 id="cur-h">Seu plano atual</h2><button class="btn btn-ghost btn-sm no-print" type="button" (click)="focusField('plan-budget')"><q-icon name="edit" />Editar</button></div>
+            <div class="k-duo">
+              <div><span class="tile-ico"><q-icon name="calendar" /></span><div><small>Tempo estimado</small><b>{{ D.sim.ok ? (D.sim.months ? D.sim.months + (D.sim.months === 1 ? ' mês' : ' meses') : 'Concluído') : 'Sem previsão' }}</b></div></div>
+              <div><span class="tile-ico gold"><q-icon name="trend" /></span><div><small>Juros estimados</small><b class="money">{{ D.sim.ok ? money(D.sim.interest) : '—' }}</b></div></div>
+            </div>
+            <ng-container *ngTemplateOutlet="chartTpl; context: { $implicit: lineChart([{ name: 'Saldo projetado', points: D.sim.points, color: 'var(--chart-1)' }], 'Saldo projetado do plano atual') }"></ng-container>
+            <button class="k-first" type="button" *ngIf="firstPlanDebt() as f" (click)="go('debts')"><span class="tile-ico gold"><q-icon name="trophy" /></span><span class="grow"><small>Primeira dívida a pagar</small><b>{{ f.d.name }}</b></span><b class="money">{{ money(f.pay) }}</b><q-icon name="chevron" /></button>
+          </section>
+          <div class="row-wrap no-print show-m"><button class="btn btn-secondary" type="button" *ngIf="auth.authenticated()" (click)="savePlanVersion()"><q-icon name="download" />Guardar versão na conta</button><button class="btn btn-secondary" type="button" (click)="printPlan()"><q-icon name="print" />Plano para levar</button></div>
+          <div class="stack">
+            <section class="card stack" aria-labelledby="rt-h">
+              <div class="card-head"><h2 id="rt-h">O ritmo do plano</h2></div>
+              <label class="field">Pagamento mensal<div class="input-group"><span class="affix">R$</span><input class="input" id="plan-budget" type="number" min="0" step="0.01" [(ngModel)]="monthly" inputmode="decimal"></div><small>Disponível após essencial e reserva: <span class="money">{{ money(D.avail) }}</span>. Parcelas cadastradas: <span class="money">{{ money(D.mins) }}</span>.</small></label>
+              <button class="btn btn-primary btn-block" type="button" (click)="updatePlanBudget()">Atualizar plano</button>
+              <div class="verdict"><q-icon name="calendar" /><div><b>{{ D.sim.ok ? (D.sim.months ? endLabel(D.sim.months) : 'Plano concluído') : 'Sem previsão' }}</b><p style="font-size:var(--fs-sm);margin-top:4px">{{ D.sim.ok ? 'Previsão com pagamento mensal fixo e as taxas informadas.' : 'Aumente o pagamento ou negocie as condições.' }}</p></div></div>
+              <button class="btn btn-ghost" type="button" (click)="go('lab')" style="justify-self:start">Testar antes de mudar</button>
+            </section>
+          </div>
+          <div class="card stack"><div class="card-head"><div><h2>Confiança do plano</h2><p>Mede a qualidade dos dados, não a sua situação.</p></div><span class="badge" [ngClass]="confBadge()">{{ D.conf.label }}</span></div>
+            <ul style="margin:0;padding-left:20px;color:var(--ink-2);font-size:var(--fs-sm);line-height:1.8"><li *ngFor="let r of D.conf.reasons">{{ r }}</li></ul></div>
+          <section class="card stack" aria-labelledby="st-h" *ngIf="D.unknown">
+            <div class="card-head"><div><h2 id="st-h">E se as taxas desconhecidas forem altas?</h2><p>Hipótese sua, usada só aqui. Ela não altera os cadastros.</p></div><span class="badge badge-warn">Hipótese</span></div>
+            <label class="field">Taxa mensal para as {{ D.unknown }} dívida{{ D.unknown > 1 ? 's' : '' }} sem taxa<div class="input-group suffix"><input class="input" type="number" min="0" max="100" step="0.1" [(ngModel)]="unknownRate" (change)="onHypothesis()" inputmode="decimal"><span class="affix">% a.m.</span></div></label>
+            <div class="result-tri" *ngIf="hypothesis() as h">
+              <div><small>Se a taxa for 0%</small><b>{{ D.sim.ok ? D.sim.months + ' meses' : 'Sem previsão' }}</b><span class="money">{{ D.sim.ok ? money(D.sim.interest) + ' de juros' : '' }}</span></div>
+              <div><small>Se a taxa for {{ num(unknownRate) }}%</small><b>{{ h.ok ? h.months + ' meses' : 'Sem previsão' }}</b><span class="money">{{ h.ok ? money(h.interest) + ' de juros' : '' }}</span></div>
+              <div><small>O que fazer</small><b style="font-size:var(--fs-md)">Descobrir a taxa</b><span>Peça o contrato ou calcule pela parcela</span></div>
+            </div>
+            <button class="btn btn-secondary" type="button" (click)="go('debts')">Completar as taxas</button>
+          </section>
+          <div class="grid-2">
+            <section class="card stack"><div class="card-head"><div><h2>O plano acontecendo</h2><p>As duas estratégias, lado a lado.</p></div></div>
+              <ng-container *ngTemplateOutlet="chartTpl; context: { $implicit: lineChart([{ name: 'Bola de neve', points: D.snow.points, color: 'var(--chart-1)' }, { name: 'Avalanche', points: D.aval.points, color: 'var(--chart-2)', dash: true }], 'Bola de neve contra avalanche') }"></ng-container></section>
+            <section class="card stack"><div class="card-head"><div><h2>Ordem dos marcos</h2><p>{{ method() === 'snow' ? 'Bola de neve' : 'Avalanche' }}{{ hasEssential() ? ' com risco ao essencial primeiro' : '' }}.</p></div></div>
+              <div class="steps"><div class="step" *ngFor="let s of orderSteps(); let i = index" [class.now]="i === 0"><span class="dot">{{ i + 1 }}</span><div class="grow"><div class="title-sm">{{ s.d.name }} <span class="badge badge-warn" *ngIf="s.d.essential">Essencial</span></div>
+                <p>{{ s.ev ? 'Quitação estimada ' + (s.ev.month ? 'em ' + endLabel(s.ev.month) + ' (mês ' + s.ev.month + ')' : 'com o valor extra') : 'Sem previsão no período calculado' }} · libera <span class="money">{{ money(s.d.minimum) }}</span> por mês</p></div></div></div></section>
+          </div>
+          <section class="card stack" *ngIf="auth.authenticated()">
+            <div class="card-head"><div><h2>Explicação calculada no servidor</h2><p>Com as dívidas da sua conta. Todo número citado sai do cálculo.</p></div><button class="btn btn-secondary btn-sm" type="button" (click)="explainOnServer()">{{ explanation() ? 'Atualizar' : 'Explicar' }}</button></div>
+            <ng-container *ngIf="explanation() as ex">
+              <p><b>{{ ex.summary }}</b></p>
+              <div class="steps"><div class="step" *ngFor="let s of ex.steps; let i = index" [class.now]="i === 0"><span class="dot">{{ s.position }}</span><div class="grow"><div class="title-sm">{{ s.name }}</div><p>{{ s.reason }}{{ s.payoffMonth ? ' Quitação estimada no mês ' + s.payoffMonth + '.' : '' }}</p></div></div></div>
+              <div class="callout callout-warn" *ngFor="let w of ex.warnings"><q-icon name="alert" /><div><p>{{ w }}</p></div></div>
+              <p class="muted" style="font-size:var(--fs-xs)">{{ ex.limits.join(' ') }} {{ ex.assistant.reason }} Motor {{ ex.engineVersion }}.</p>
+            </ng-container>
+          </section>
+          <section class="card stack"><div class="card-head"><div><h2>Para onde vai cada pagamento</h2><p>Os primeiros 24 meses do seu plano.</p></div></div>
+            <ng-container *ngTemplateOutlet="compTpl; context: { $implicit: compBars(D.sim.schedule) }"></ng-container></section>
+          <details class="disclose"><summary>Como calculamos e o que a projeção não inclui</summary><div>A cada mês aplicamos a taxa informada ao saldo. Pagamos primeiro as parcelas de todas as dívidas e levamos o restante à primeira prioridade. Cálculo interno em centavos. Não incluímos multas, seguros, impostos, variação de taxa, contagem por dias corridos nem novos gastos. A taxa cadastrada pode não ser o custo efetivo total do contrato. Dívida sem taxa entra como 0% apenas para um cenário otimista, sinalizado. Confirme saldos e condições com o credor. Versão do motor {{ D.sim.engine }}, a mesma do servidor.</div></details>
+        </ng-container>
+        <ng-template #planEmpty><header class="page-head"><div><h1>Meu plano</h1><p>Compare caminhos e entenda por que cada dívida vem primeiro.</p></div></header>
+          <div class="card empty"><div class="mark"><q-icon name="plan" /></div><h2>O plano começa com uma dívida</h2><p>Cadastre pelo menos uma dívida para comparar as estratégias.</p><button class="btn btn-primary" type="button" (click)="openNewDebt()"><q-icon name="plus" />Cadastrar dívida</button></div></ng-template>
+      </ng-container>
+
+      <!-- ═════════ SIMULAR ═════════ -->
+      <ng-container *ngIf="page() === 'lab'">
+        <ng-container *ngIf="activeDebts().length; else labEmpty">
+          <header class="page-head k-head"><div><h1>Simulador de vida</h1><p>E se a vida mudar os planos? Teste à vontade: seu plano só muda se você aplicar.</p><span class="badge badge-info" style="margin-top:8px">Simulação, nada é registrado</span></div><span class="k-art" aria-hidden="true"><q-icon name="lab" /></span></header>
+          <section class="k-scen" aria-labelledby="scen-h" *ngIf="labResult() as r">
+            <h2 id="scen-h">Seu novo cenário</h2>
+            <div class="k-duo">
+              <div><span class="tile-ico"><q-icon name="calendar" /></span><div><small>Prazo estimado</small><b>{{ r.ok ? r.months + (r.months === 1 ? ' mês' : ' meses') : 'Indefinido' }}</b><span class="sub" [class.good]="D.sim.ok && r.ok && D.sim.months > r.months">{{ D.sim.ok && r.ok ? (D.sim.months > r.months ? (D.sim.months - r.months) + ' a menos que o plano' : D.sim.months < r.months ? (r.months - D.sim.months) + ' a mais que o plano' : 'mesmo prazo do plano') : 'revise os valores' }}</span></div></div>
+              <div><span class="tile-ico gold"><q-icon name="trend" /></span><div><small>Economia de juros</small><b class="money">{{ D.sim.ok && r.ok ? money(D.sim.interest - r.interest > 0 ? D.sim.interest - r.interest : 0) : '—' }}</b><span class="sub">{{ D.sim.ok && r.ok && r.interest > D.sim.interest ? 'o cenário aumenta os juros' : 'comparado ao plano atual' }}</span></div></div>
+            </div>
+          </section>
+          <div class="grid-eq">
+            <section class="card stack" aria-labelledby="lb-h"><div class="card-head"><h2 id="lb-h">Monte um cenário</h2></div>
+              <div class="chips" role="group" aria-label="Atalhos de cenário"><button class="chip" type="button" *ngFor="let p of presets; let i = index" (click)="addPreset(i)"><q-icon name="plus" />{{ p[0] }}</button></div>
+              <div class="form-grid">
+                <label class="field">Pagamento mensal<div class="input-group"><span class="affix">R$</span><input class="input" type="number" min="0" max="10000000" step="50" [(ngModel)]="scenario.monthly" inputmode="decimal"></div></label>
+                <label class="field">Extra para abater agora<div class="input-group"><span class="affix">R$</span><input class="input" type="number" min="0" max="10000000" step="50" [(ngModel)]="scenario.extra" inputmode="decimal"></div><small>Reduz o saldo antes dos juros.</small></label>
+              </div>
+              <label class="field">Estratégia<select class="select" [(ngModel)]="scenario.method"><option value="snow">Bola de neve</option><option value="avalanche">Avalanche</option></select></label>
+              <div class="stack"><div class="row spread"><h3>Eventos mês a mês</h3><button class="btn btn-secondary btn-sm" type="button" (click)="addEvent()"><q-icon name="plus" />Adicionar evento</button></div>
+                <div class="event-row" *ngFor="let e of scenario.events">
+                  <label class="field">Tipo<select class="select" [(ngModel)]="e.kind"><option value="in">Entrada extra</option><option value="out">Saída ou imprevisto</option></select></label>
+                  <label class="field">Valor<input class="input" type="number" min="0" max="10000000" step="10" [(ngModel)]="e.amount" inputmode="decimal"></label>
+                  <label class="field">A partir do mês<input class="input" type="number" min="1" max="600" step="1" [(ngModel)]="e.from" inputmode="numeric"></label>
+                  <label class="field">Por quantos meses<input class="input" type="number" min="1" max="600" step="1" [(ngModel)]="e.len" inputmode="numeric"></label>
+                  <button class="btn btn-ghost btn-icon" type="button" (click)="removeEvent(e.id)" aria-label="Remover evento"><q-icon name="trash" /></button>
+                </div>
+                <p class="muted" style="font-size:var(--fs-sm)" *ngIf="!scenario.events.length">Nenhum evento. Use os atalhos acima ou adicione um bico, um imprevisto ou um mês com menos renda.</p></div>
+              <div class="row-wrap"><button class="btn btn-ghost" type="button" (click)="resetScenario()">Voltar ao meu plano</button></div>
+            </section>
+            <section class="card stack" aria-labelledby="lr-h" aria-live="polite"><div class="card-head"><h2 id="lr-h">O que seu cenário muda</h2></div>
+              <div class="stack" *ngIf="labResult() as r">
+                <div class="result-tri">
+                  <div><small>Prazo do cenário</small><b>{{ r.ok ? r.months + ' meses' : 'Indefinido' }}</b><span [class.good]="D.sim.ok && r.ok && D.sim.months > r.months" [class.bad]="D.sim.ok && r.ok && D.sim.months < r.months">{{ D.sim.ok && r.ok ? (D.sim.months > r.months ? (D.sim.months - r.months) + (D.sim.months - r.months === 1 ? ' mês' : ' meses') + ' a menos' : D.sim.months < r.months ? (r.months - D.sim.months) + ' meses a mais' : 'Mesmo prazo do plano') : 'Revise os valores' }}</span></div>
+                  <div><small>Juros estimados</small><b class="money">{{ r.ok ? money(r.interest) : 'Sem previsão' }}</b><span class="money" [class.good]="D.sim.ok && r.ok && D.sim.interest - r.interest > 0" [class.bad]="D.sim.ok && r.ok && D.sim.interest - r.interest < 0">{{ D.sim.ok && r.ok ? (D.sim.interest - r.interest >= 0 ? 'Reduz ' + money(D.sim.interest - r.interest) : 'Aumenta ' + money(r.interest - D.sim.interest)) : 'Sem comparação' }}</span></div>
+                  <div><small>Margem após o valor mensal</small><b class="money" [class.bad]="D.avail - scenario.monthly < 0">{{ money(D.avail - scenario.monthly) }}</b><span>do disponível de <span class="money">{{ money(D.avail) }}</span></span></div>
+                </div>
+                <div class="callout callout-warn" *ngIf="scenario.monthly > D.avail"><q-icon name="alert" /><div><b>Este valor passa do disponível</b><p>Ele toma dinheiro do essencial ou da reserva.</p></div></div>
+                <div class="callout callout-warn" *ngIf="scenario.monthly < D.mins"><q-icon name="alert" /><div><b>Não cobre todas as parcelas</b><p>Multas por atraso não estão incluídas.</p></div></div>
+                <p class="muted" style="font-size:var(--fs-xs)" *ngIf="scenario.extra > D.total">O extra supera o saldo. Usamos só o necessário para quitar.</p>
+                <ng-container *ngTemplateOutlet="chartTpl; context: { $implicit: lineChart([{ name: 'Plano atual', points: D.sim.points, color: 'var(--chart-2)', dash: true }, { name: 'Cenário testado', points: r.points, color: 'var(--chart-1)' }], 'Plano atual contra cenário testado') }"></ng-container>
+                <div class="row-wrap"><button class="btn btn-secondary" type="button" (click)="applyScenario()">Usar valor mensal e estratégia</button></div>
+                <div class="row-wrap saved-row"><input class="input" style="flex:1 1 200px" maxlength="50" placeholder="Nome do cenário (opcional)" [(ngModel)]="scenarioName" aria-label="Nome do cenário"><button class="btn btn-ghost" type="button" (click)="saveScenario()"><q-icon name="plus" />Guardar este cenário</button></div>
+                <p class="muted" style="font-size:var(--fs-xs)">Extra, bicos e imprevistos são hipóteses. Aplicar não registra pagamentos nem muda saldos.</p>
+              </div>
+            </section>
+          </div>
+          <section class="card stack" *ngIf="savedScenarios().length"><div class="card-head"><div><h2>Cenários guardados</h2><p>{{ accountMode() ? 'Ficam na sua conta.' : 'Ficam neste aparelho.' }} Carregue para comparar de novo.</p></div></div>
+            <div class="list"><div class="list-row" *ngFor="let x of savedScenarios()"><div class="grow"><div class="title-sm">{{ x.name }}</div><div class="sub">{{ x.sub }}</div></div>
+              <button class="btn btn-secondary btn-sm" type="button" (click)="loadScenario(x.scenario)">Carregar</button><button class="btn btn-ghost btn-sm" type="button" (click)="deleteScenario(x.id)" [attr.aria-label]="'Apagar cenário ' + x.name"><q-icon name="trash" /></button></div></div></section>
+        </ng-container>
+        <ng-template #labEmpty><header class="page-head"><div><h1>Simulador de vida</h1><p>Teste um extra, um aperto ou um novo ritmo antes de decidir.</p></div></header>
+          <div class="card empty"><div class="mark"><q-icon name="lab" /></div><h2>Cadastre uma dívida para simular</h2><p>O simulador compara cenários com o seu plano atual.</p><button class="btn btn-primary" type="button" (click)="openNewDebt()"><q-icon name="plus" />Cadastrar dívida</button></div></ng-template>
+      </ng-container>
+
+      <!-- ═════════ NEGOCIAR ═════════ -->
+      <ng-container *ngIf="page() === 'negotiate'">
+        <ng-container *ngIf="activeDebts().length; else negEmpty">
+          <header class="page-head k-head"><div><h1>Negociar melhor</h1><p>Compare o custo completo e o espaço que o acordo ocupa no orçamento. Nada é enviado ou aceito por aqui.</p></div><span class="k-art" aria-hidden="true"><q-icon name="negotiate" /></span></header>
+          <ng-container>
+            <div class="k-debtsel" *ngIf="negDebt() as nd"><span class="avatar" aria-hidden="true">{{ initials(nd.name) }}</span><div class="grow"><b>{{ nd.name }}</b><span class="sub">Saldo: <span class="money">{{ money(nd.balance) }}</span>{{ nd.rate !== null ? ' · ' + pct(nd.rate!) + ' ao mês' : '' }}</span></div><button class="btn btn-ghost btn-sm" type="button" (click)="focusField('negDebt')">Trocar</button></div>
+            <ng-container *ngIf="negResult() as n"><div class="k-offers" *ngIf="n.has" role="list" aria-label="Propostas informadas">
+              <div class="k-offer" role="listitem" *ngIf="n.cash > 0" [class.best]="n.best === 'à vista'"><q-icon name="wallet" /><div class="grow"><small>À vista{{ n.disc > 0 ? ' (' + num(n.disc, 0) + '% de desconto)' : '' }}</small><b class="money">{{ money(n.cash) }}</b></div><span class="badge badge-ok" *ngIf="n.best === 'à vista'">Menor total</span></div>
+              <div class="k-offer" role="listitem" *ngIf="n.parcel > 0" [class.best]="n.best === 'parcelado'"><q-icon name="calendar" /><div class="grow"><small>Parcelado ({{ n.n }}x){{ n.entry > 0 ? ' com entrada de ' + money(n.entry) : '' }}</small><b><span class="money">{{ money(n.parcel) }}</span>/mês</b></div><span class="badge" [ngClass]="n.parcel <= n.room ? 'badge-ok' : 'badge-warn'">{{ n.parcel <= n.room ? 'Cabe no mês' : 'Não cabe' }}</span></div>
+            </div>
+            </ng-container>
+          </ng-container>
+          <div class="grid-2">
+            <section class="card stack"><div class="card-head"><div><h2>Compare uma proposta recebida</h2><p>Use os valores finais informados pelo credor, com taxas e custos.</p></div></div>
+              <label class="field">Qual dívida?<select class="select" name="negDebt" [(ngModel)]="neg.id" (ngModelChange)="regenMessage()"><option *ngFor="let x of activeDebts()" [value]="'' + x.id">{{ x.name }} · {{ money(x.balance) }}</option></select></label>
+              <div class="form-grid">
+                <label class="field">Oferta à vista<div class="input-group"><span class="affix">R$</span><input class="input" type="number" min="0" step="0.01" [(ngModel)]="neg.cash" placeholder="Opcional" inputmode="decimal"></div></label>
+                <label class="field">Entrada do parcelamento<div class="input-group"><span class="affix">R$</span><input class="input" type="number" min="0" step="0.01" [(ngModel)]="neg.entry" placeholder="0,00" inputmode="decimal"></div></label>
+                <label class="field">Número de parcelas<input class="input" type="number" min="1" max="600" step="1" [(ngModel)]="neg.installments" inputmode="numeric"></label>
+                <label class="field">Valor de cada parcela<div class="input-group"><span class="affix">R$</span><input class="input" type="number" min="0" step="0.01" [(ngModel)]="neg.parcel" placeholder="Opcional" inputmode="decimal"></div></label>
+              </div>
+              <p class="muted" style="font-size:var(--fs-xs)">O app não confirma a autenticidade da oferta e não negocia com o credor.</p>
+            </section>
+            <section class="card stack" aria-live="polite"><div class="card-head"><h2>Olhe além do desconto</h2></div>
+              <ng-container *ngIf="negResult() as n">
+                <div class="empty" *ngIf="!n.has"><div class="mark"><q-icon name="negotiate" /></div><p>Informe uma oferta à vista ou o valor da parcela para comparar custo, espaço no orçamento e impacto no plano.</p></div>
+                <div class="stack" *ngIf="n.has">
+                  <div *ngIf="n.cash > 0"><div class="eyebrow">À vista</div><div class="big-number money">{{ money(n.cash) }}</div><p style="font-size:var(--fs-sm)">{{ n.disc >= 0 ? num(n.disc, 1) + '% abaixo do saldo cadastrado' : num(-n.disc, 1) + '% acima do saldo cadastrado' }}. Diferença de <span class="money">{{ money(n.deb.balance - n.cash < 0 ? n.cash - n.deb.balance : n.deb.balance - n.cash) }}</span>.</p></div>
+                  <div *ngIf="n.parcel > 0"><div class="eyebrow">Parcelado</div><div class="big-number money">{{ money(n.instTotal) }}</div>
+                    <p style="font-size:var(--fs-sm)">{{ n.entry > 0 ? money(n.entry) + ' de entrada mais ' : '' }}{{ n.n }} × {{ money(n.parcel) }}.{{ n.cash > 0 ? ' ' + (n.instTotal >= n.cash ? 'Custa ' + money(n.instTotal - n.cash) + ' a mais que à vista.' : 'Custa ' + money(n.cash - n.instTotal) + ' a menos que à vista.') : '' }}</p>
+                    <div class="callout" [class.callout-ok]="n.parcel <= n.room" [class.callout-warn]="n.parcel > n.room" style="margin-top:10px"><q-icon [name]="n.parcel <= n.room ? 'check' : 'alert'" /><div><b>{{ n.parcel <= n.room ? 'A parcela cabe no seu espaço mensal' : 'A parcela passa do seu espaço mensal' }}</b><p>Espaço estimado de <span class="money">{{ money(n.room) }}</span> depois de essencial, reserva e parcelas das outras dívidas. A entrada não entra nesta conta.</p></div></div></div>
+                  <div class="verdict" *ngIf="n.rate !== null"><q-icon name="trend" /><div><b>Juros embutidos no parcelamento: cerca de {{ pct(n.rate) }} ao mês</b><p style="font-size:var(--fs-sm);margin-top:4px">Equivale a aproximadamente {{ pct(n.annual) }} ao ano. Calculado entre o valor à vista menos a entrada e as parcelas. Compare com a taxa atual da dívida: {{ n.deb.rate !== null ? pct(n.deb.rate) + ' ao mês' : 'não informada' }}.</p></div></div>
+                  <div><h3 style="margin-bottom:8px">Impacto no seu plano inteiro</h3><div style="overflow:auto"><table class="table"><thead><tr><th></th><th class="r">Manter como está</th><th class="r">Parcelado</th><th class="r">À vista</th></tr></thead><tbody>
+                    <tr><td>Prazo para zerar tudo</td><td class="r">{{ n.c.base.ok ? n.c.base.months + ' meses' : 'sem previsão' }}</td><td class="r" [class.muted]="!n.c.installment">{{ !n.c.installment ? 'não informado' : n.c.installment.ok ? (n.c.installment.months ? n.c.installment.months + ' meses' : 'imediato') : 'sem previsão' }}</td><td class="r" [class.muted]="!n.c.cash">{{ !n.c.cash ? 'não informado' : n.c.cash.ok ? (n.c.cash.months ? n.c.cash.months + ' meses' : 'imediato') : 'sem previsão' }}</td></tr>
+                    <tr><td>Total pago no plano</td><td class="r money">{{ n.c.base.ok ? money(n.c.base.cost) : 'sem previsão' }}</td><td class="r money" [class.muted]="!n.c.installment">{{ !n.c.installment ? 'não informado' : n.c.installment.ok && n.c.base.ok ? money(n.c.installment.cost) : 'sem previsão' }}</td><td class="r money" [class.muted]="!n.c.cash">{{ !n.c.cash ? 'não informado' : n.c.cash.ok && n.c.base.ok ? money(n.c.cash.cost) : 'sem previsão' }}</td></tr>
+                    <tr><td>Dinheiro necessário hoje</td><td class="r money">{{ money(0) }}</td><td class="r money" [class.muted]="!n.c.installment">{{ n.c.installment ? money(n.c.installment.entry ?? 0) : 'não informado' }}</td><td class="r money" [class.muted]="!n.c.cash">{{ n.c.cash ? money(n.c.cash.entry ?? 0) : 'não informado' }}</td></tr>
+                  </tbody></table></div><p class="muted" style="font-size:var(--fs-xs);margin-top:8px">Inclui a entrada. Não inclui multas, atrasos, nem o custo de arrumar o dinheiro da entrada.{{ n.best ? ' Menor total entre as duas propostas: ' + n.best + '.' : '' }}</p></div>
+                  <div class="callout callout-soft"><q-icon name="shield" /><div><b>Antes de aceitar</b><p>{{ n.entry > 0 || n.cash > 0 ? 'Não sabemos quanto dinheiro você tem hoje para a entrada ou a quitação à vista. Confirme isso. ' : '' }}Nenhum acordo foi aceito e nenhuma dívida foi alterada.</p></div></div>
+                </div>
+              </ng-container>
+            </section>
+          </div>
+          <div class="grid-eq">
+            <section class="card stack"><div class="card-head"><div><h2>Leve estas perguntas</h2><p>Marque conforme for perguntando. Não é salvo.</p></div></div>
+              <label class="check" *ngFor="let q of negQuestions"><input type="checkbox"><span><b>{{ q[0] }}</b><br><span class="muted">{{ q[1] }}</span></span></label></section>
+            <section class="card stack"><div class="card-head"><div><h2>Mensagem para o credor</h2><p>Edite como quiser e envie pelo canal oficial.</p></div></div>
+              <textarea class="textarea" aria-label="Mensagem para o credor" [(ngModel)]="negMessageText"></textarea>
+              <div class="row-wrap"><button class="btn btn-secondary" type="button" (click)="copyMessage()"><q-icon name="copy" />Copiar mensagem</button><button class="btn btn-ghost" type="button" (click)="regenMessage()">Refazer com os valores acima</button></div>
+              <p class="muted" style="font-size:var(--fs-xs)">Nenhuma mensagem foi enviada.</p></section>
+          </div>
+        </ng-container>
+        <ng-template #negEmpty><header class="page-head"><div><h1>Negociar melhor</h1><p>Uma proposta boa cabe na vida.</p></div></header>
+          <div class="card empty"><div class="mark"><q-icon name="negotiate" /></div><h2>Primeiro, conheça suas dívidas</h2><p>Cadastre uma dívida para comparar propostas.</p><button class="btn btn-primary" type="button" (click)="openNewDebt()"><q-icon name="plus" />Cadastrar dívida</button></div></ng-template>
+      </ng-container>
+
+      <!-- ═════════ CALENDÁRIO ═════════ -->
+      <ng-container *ngIf="page() === 'calendar'">
+        <ng-container *ngIf="calendarView() as c">
+          <header class="page-head k-head"><div><h1>Calendário</h1><p>Seus vencimentos e o dia de recebimento organizados. Aqui entram parcelas, não o saldo da sua conta.</p></div><span class="k-art" aria-hidden="true"><q-icon name="calendar" /></span></header>
+          <div class="k-monthnav"><button class="icon-btn" type="button" (click)="calOffset = calOffset - 1" aria-label="Mês anterior"><q-icon name="back" /></button><b aria-live="polite">{{ c.monthName }} de {{ c.y }}</b><button class="icon-btn" type="button" (click)="calOffset = calOffset + 1" aria-label="Próximo mês"><q-icon name="chevron" /></button></div>
+          <div class="callout" *ngIf="!incomeDay"><q-icon name="info" /><div><b>Informe o dia em que você recebe</b><p>Assim o calendário mostra se a semana mais pesada de parcelas vem antes do dinheiro entrar.</p><button class="btn btn-secondary btn-sm" type="button" (click)="go('budget')">Informar no orçamento</button></div></div>
+          <div class="callout callout-warn" *ngIf="hasUnscheduled()"><q-icon name="alert" /><div><b>Há dívidas sem vencimento informado</b><p>Elas não aparecem no calendário nem nos lembretes. Edite a dívida para informar o dia.</p></div></div>
+          <div class="grid-2 cal-layout">
+            <section class="card stack" [attr.aria-label]="'Calendário de ' + c.monthName">
+              <div class="cal" role="group" [attr.aria-label]="'Dias de ' + c.monthName + ' de ' + c.y">
+                <div class="dow" *ngFor="let l of ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb']; let i = index" role="img" [attr.aria-label]="['domingo','segunda','terça','quarta','quinta','sexta','sábado'][i]">{{ l }}</div>
+                <div class="day" *ngFor="let cell of c.cells" [class.blank]="!cell.day" [class.today]="cell.today" [attr.role]="cell.label ? 'note' : null" [attr.aria-label]="cell.label" [attr.aria-current]="cell.today ? 'date' : null"><span class="dnum">{{ cell.day }}</span><span class="ev" *ngFor="let x of cell.items" [class.income]="x.type === 'income'" [class.essential]="x.essential">{{ x.type === 'income' ? 'Recebe' : x.name }}</span><span class="evx" *ngIf="cell.extra">+{{ cell.extra }}</span><span class="dots" aria-hidden="true" *ngIf="cell.items.length"><i *ngFor="let x of cell.items" [class.income]="x.type === 'income'" [class.essential]="x.essential"></i></span></div>
+              </div>
+              <div class="legend k-legend"><span><i class="lg-income"></i>Recebimento</span><span><i class="lg-due"></i>Vencimento</span><span><i class="lg-ess"></i>Essencial em risco</span></div>
+            </section>
+            <div class="stack-lg cal-side">
+              <section class="card stack"><div class="card-head"><div><h2>Peso das semanas</h2><p>Parcelas somam <span class="money">{{ money(c.tot) }}</span> neste mês.</p></div></div>
+                <div class="weekbars"><ng-container *ngFor="let v of c.weeks; let i = index"><div class="weekbar" *ngIf="!(i === 4 && !v && c.dim < 29)" [class.heavy]="i === c.heaviest && v > 0"><span>{{ i === 4 ? 'Dia 29+' : 'Dias ' + (i * 7 + 1) + ' a ' + (i * 7 + 7) }}</span><div class="bar"><i [style.width.%]="v / c.maxw * 100"></i></div><b class="num money">{{ money(v) }}</b></div></ng-container></div>
+                <p class="muted" style="font-size:var(--fs-sm)" *ngIf="c.tot > 0">A semana mais pesada é a dos dias {{ c.heaviest * 7 + 1 }} a {{ c.heaviest * 7 + 7 > c.dim ? c.dim : c.heaviest * 7 + 7 }}.{{ incomeDay ? ' Você recebe no dia ' + incomeDay + '.' : '' }}</p></section>
+              <section class="card stack"><div class="card-head"><h2>Próximos pagamentos</h2></div>
+                <div class="list"><button class="list-row k-row" type="button" *ngFor="let u of upcoming()" (click)="openDetail(u.d)"><span class="avatar" [class.essential]="u.d.essential" aria-hidden="true">{{ initials(u.d.name) }}</span><div class="grow"><div class="title-sm">{{ u.d.name }}</div><div class="sub">Vencimento: {{ u.date | date:'dd/MM/yyyy' }} · {{ u.days === 0 ? 'hoje' : u.days === 1 ? 'amanhã' : 'em ' + u.days + ' dias' }}</div></div><div class="title-sm money">{{ money(u.d.minimum) }}</div><q-icon name="chevron" /></button>
+                  <p class="muted" *ngIf="!upcoming().length">Sem dívidas em andamento.</p></div></section>
+            </div>
+            <section class="card stack cal-paid"><div class="card-head"><div><h2>Pagos nesta semana</h2><p>Registros manuais. Não confirmam a liquidação com o credor.</p></div></div>
+              <div class="list"><div class="list-row" *ngFor="let p of paidThisWeek()"><div class="grow"><div class="title-sm">{{ paymentDebtName(p.debtId) }}</div><div class="sub">{{ formatDate(p.paidOn) }}</div></div><div class="title-sm good money">{{ money(p.amountCents / 100) }}</div></div>
+                <p class="muted" style="font-size:var(--fs-sm)" *ngIf="!paidThisWeek().length">Nenhum pagamento registrado nesta semana.</p></div></section>
+          </div>
+          <section class="card stack no-print"><div class="card-head"><div><h2>Lembretes no seu calendário</h2><p>Baixe um arquivo .ics e abra no app de agenda do seu celular ou computador. Os próximos 12 vencimentos de cada dívida entram com aviso um dia antes.</p></div></div>
+            <label class="check"><input type="checkbox" [(ngModel)]="icsValues"><span>Incluir o valor das parcelas nos eventos. <span class="muted">Deixe desmarcado se outras pessoas veem sua agenda.</span></span></label>
+            <div><button class="btn btn-primary" type="button" (click)="exportIcs()" [disabled]="!upcoming().length"><q-icon name="download" />Baixar lembretes (.ics)</button></div>
+            <p class="muted" style="font-size:var(--fs-xs)">Os lembretes são criados na sua agenda e não dependem do Quita. Eles não se atualizam sozinhos: baixe de novo se mudar vencimentos.</p></section>
+        </ng-container>
+      </ng-container>
+
+      <!-- ═════════ ORÇAMENTO ═════════ -->
+      <ng-container *ngIf="page() === 'budget'">
+        <header class="page-head k-head"><div><h1>Meu orçamento</h1><p>Controle seus gastos e mantenha o foco no seu plano. O essencial vem primeiro.</p><span class="k-chip-month" style="margin-top:10px"><q-icon name="calendar" />{{ monthTitle() }} · orçamento mensal fixo</span></div><span class="k-art" aria-hidden="true"><q-icon name="budget" /></span></header>
+        <section class="k-income" aria-labelledby="inc-h">
+          <span class="tile-ico k-wallet"><q-icon name="wallet" /></span>
+          <div class="grow"><span id="inc-h" class="k-label">Renda mensal</span><b class="k-amount money">{{ money(income) }}</b></div>
+          <svg class="k-minibars" viewBox="0 0 64 44" aria-hidden="true"><rect x="2" y="26" width="12" height="18" rx="3"/><rect x="18" y="18" width="12" height="26" rx="3"/><rect x="34" y="10" width="12" height="34" rx="3"/><rect x="50" y="2" width="12" height="42" rx="3"/></svg>
+        </section>
+        <section class="card stack" aria-labelledby="use-h">
+          <h2 id="use-h">Como você está usando?</h2>
+          <div class="k-use" *ngFor="let r of budgetRows()">
+            <span class="tile-ico" [style.color]="r.color"><q-icon [name]="r.icon" /></span>
+            <div class="grow"><div class="row spread"><span class="title-sm">{{ r.label }}</span><b class="money">{{ money(r.value) }}</b></div>
+              <div class="progress-line k-use-bar" role="progressbar" [attr.aria-label]="r.label + ' em relação à renda'" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="Math.round(Math.min(100, r.pct))"><i [style.width.%]="Math.min(100, r.pct)" [style.background]="r.color"></i></div></div>
+            <span class="k-pct">{{ num(r.pct, 0) }}%</span>
+          </div>
+        </section>
+        <section class="k-margin-card" [class.bad]="marginNow() < 0" aria-live="polite">
+          <span class="tile-ico"><q-icon [name]="marginNow() < 0 ? 'alert' : 'check'" /></span>
+          <div class="grow"><span class="k-label">{{ marginNow() < 0 ? 'O plano passa da renda em' : 'Margem do mês' }}</span><b class="money">{{ money(marginNow() < 0 ? -marginNow() : marginNow()) }}</b></div>
+        </section>
+        <section class="k-tip" aria-labelledby="tip-h"><q-icon name="bulb" /><div><b id="tip-h">Dica do Quita</b><p>{{ budgetVerdict().title }}. {{ budgetVerdict().text }}</p><small>Dica local, calculada por regras a partir do seu orçamento. Não é IA.</small></div></section>
+        <button class="k-cta no-print" type="button" (click)="focusField('income')"><q-icon name="edit" /><span>Editar orçamento</span></button>
+        <div class="stack">
+          <section class="card stack" aria-labelledby="bud-form-h"><h2 id="bud-form-h">Editar orçamento</h2><form class="stack" (ngSubmit)="saveBudget()" novalidate>
+            <div class="form-grid">
+              <label class="field">Renda mensal<div class="input-group"><span class="affix">R$</span><input class="input" name="income" type="number" min="0" step="0.01" [(ngModel)]="income" required inputmode="decimal"></div><small>Se varia, use um valor que você consegue cumprir.</small></label>
+              <label class="field">Dia em que você recebe<input class="input" name="incomeDay" type="number" min="1" max="31" step="1" [(ngModel)]="incomeDay" placeholder="Ex.: 5" inputmode="numeric"><small>Opcional. Usado no calendário.</small></label>
+              <label class="field">Despesas essenciais<div class="input-group"><span class="affix">R$</span><input class="input" name="expenses" type="number" min="0" step="0.01" [(ngModel)]="expenses" required inputmode="decimal"></div><small>Moradia, alimentação, transporte, contas básicas. Sem as parcelas das dívidas.</small></label>
+              <label class="field">Reserva mensal<div class="input-group"><span class="affix">R$</span><input class="input" name="reserve" type="number" min="0" step="0.01" [(ngModel)]="reserve" required inputmode="decimal"></div><small>Separada. Não é usada para pagar dívidas.</small></label>
+              <label class="field">Plano de dívidas por mês<div class="input-group"><span class="affix">R$</span><input class="input" name="budget" type="number" min="0" step="0.01" [(ngModel)]="monthly" required inputmode="decimal"></div><small>Quanto você consegue pagar por mês.</small></label>
+            </div>
+            <p class="muted" style="font-size:var(--fs-sm)" aria-live="polite" *ngIf="budgetMessage()">{{ budgetMessage() }}</p>
+            <div class="row-wrap"><button class="btn btn-primary" type="submit" [disabled]="sessionExpired()">Salvar orçamento</button><button class="btn btn-ghost" type="button" (click)="useAvailable()">Usar o disponível no plano</button></div>
+          </form>
+            <details class="disclose"><summary>Minha renda varia de mês para mês</summary><div class="stack" style="padding-top:4px"><label class="field">Renda dos últimos meses, separada por ponto e vírgula<input class="input" [(ngModel)]="varIncome" placeholder="Ex.: 3200; 4100; 2900; 3600" inputmode="decimal"></label><div class="muted" style="font-size:var(--fs-sm)">{{ varIncomeText() }}</div></div></details>
+          </section>
+
+        </div>
+        <div class="callout callout-soft"><q-icon name="info" /><div><b>Evite contar duas vezes</b><p>As parcelas das dívidas já entram no plano. Não as inclua nas despesas essenciais.</p></div></div>
+      </ng-container>
+
+      <!-- ═════════ GUARDAR E INVESTIR ═════════ -->
+      <ng-container *ngIf="page() === 'save'">
+        <header class="page-head k-head"><div><h1>Guardar</h1><p>Construa sua reserva e realize seus sonhos. Você registra; o app não movimenta dinheiro.</p><span class="badge" style="margin-top:8px" [ngClass]="sv.mode() === 'account' ? 'badge-ok' : 'badge-quiet'"><q-icon name="shield" />{{ sv.mode() === 'account' ? 'Na sua conta' : 'Só neste aparelho' }}</span></div><span class="k-art gold" aria-hidden="true"><q-icon name="piggy" /></span></header>
+        <section class="k-reserve" aria-labelledby="res-h" *ngIf="reserveGoal() as rg">
+          <div class="row" style="gap:12px"><span class="tile-ico gold"><q-icon name="shield" /></span><div><h2 id="res-h">{{ rg.name }}</h2><span class="k-label">Meta: {{ rg.target > 0 ? money(rg.target) : 'não definida' }}{{ rg.target > 0 && expenses > 0 ? ' · ' + num(rg.target / expenses, 1) + ' meses do essencial' : '' }}</span></div></div>
+          <b class="k-amount money">{{ money(goalSaved(rg)) }}</b>
+          <div class="progress-line" *ngIf="rg.target > 0" role="progressbar" aria-label="Progresso da reserva" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="Math.round(goalPct(rg))"><i [style.width.%]="goalPct(rg)"></i></div>
+          <div class="row spread" *ngIf="rg.target > 0"><span class="k-label">guardado de <span class="money">{{ money(rg.target) }}</span></span><b>{{ num(goalPct(rg), 0) }}%</b></div>
+          <button class="k-cta" type="button" (click)="registerFor(rg)"><q-icon name="download" /><span>Registrar valor guardado</span></button>
+        </section>
+        <section class="stack" aria-labelledby="boxes-h" *ngIf="goals().length">
+          <h2 id="boxes-h">Minhas caixinhas</h2>
+          <div class="k-boxes">
+            <button class="k-box" type="button" *ngFor="let g of goals()" (click)="registerFor(g)" [attr.aria-label]="g.name + ': ' + money(goalSaved(g)) + (g.target > 0 ? ' de ' + money(g.target) : '') + '. Registrar valor'">
+              <span class="tile-ico"><q-icon [name]="goalIcon(g)" /></span><b class="k-box-name">{{ g.name }}</b><span class="money k-box-val">{{ money(goalSaved(g)) }}</span>
+              <span class="k-box-pct" *ngIf="g.target > 0">{{ num(goalPct(g), 0) }}%</span>
+              <span class="progress-line" *ngIf="g.target > 0"><i [style.width.%]="goalPct(g)"></i></span>
+            </button>
+          </div>
+        </section>
+        <section class="k-proj" *ngIf="reserveGoal() as rg">
+          <span class="tile-ico"><q-icon name="trend" /></span>
+          <div class="grow"><b>Projeção de crescimento</b>
+            <p *ngIf="goalEta(rg) !== null && goalEta(rg)! > 0">{{ sv.state().plan.monthly > 0 ? '' : 'Sem aporte mensal planejado, só com rendimento. ' }}Com <span class="money">{{ money(sv.state().plan.monthly) }}</span>/mês a {{ pct(sv.state().plan.rate) }} ao mês, você atinge a meta da reserva em {{ endLabel(goalEta(rg)!) }} (≈ {{ goalEta(rg) }} {{ goalEta(rg) === 1 ? 'mês' : 'meses' }}).</p>
+            <p *ngIf="goalEta(rg) === 0">Meta da reserva alcançada.</p>
+            <p *ngIf="goalEta(rg) === null">{{ rg.target > 0 ? 'Com o aporte planejado atual, a meta não é alcançada. Ajuste o aporte em "Quanto pode render".' : 'Defina uma meta para ver a projeção.' }}</p>
+            <small>Estimativa com aporte no fim do mês, sem impostos nem inflação.</small></div>
+        </section>
+        <div class="callout callout-danger" role="alert" *ngIf="sv.loadError()"><q-icon name="alert" /><div><b>Caixinhas indisponíveis</b><p>{{ sv.loadError() }}</p><button class="btn btn-secondary btn-sm" type="button" (click)="sv.reload()">Tentar de novo</button></div></div>
+
+        <div class="callout callout-warn" *ngIf="phase() === 'aperto'"><q-icon name="alert" /><div><b>Antes de investir, respire</b>
+          <p>{{ topDebtRate() !== null ? 'Sua dívida mais cara cobra ' + pct(topDebtRate()!) + ' ao mês. ' : '' }}Enquanto as dívidas pesam, guardar além de uma reserva pequena costuma render menos do que os juros custam. Comece com um mês do essencial (<span class="money">{{ money(reserveRange().min / 3) }}</span>) para um imprevisto não virar dívida nova.</p></div></div>
+        <div class="callout callout-soft" *ngIf="phase() === 'saindo'"><q-icon name="trend" /><div><b>Você está saindo. Hora de montar a reserva</b>
+          <p>A reserva de emergência vem antes de investir: ela segura os imprevistos sem voltar para o cartão.{{ topDebtRate() !== null ? ' Investimentos raramente rendem os ' + pct(topDebtRate()!) + ' ao mês que sua dívida mais cara cobra, então quitar continua sendo o melhor retorno.' : '' }}</p></div></div>
+        <div class="callout callout-ok" *ngIf="phase() === 'venceu'"><q-icon name="spark" /><div><b>Você venceu as dívidas!</b>
+          <p>O valor de <span class="money">{{ money(monthly) }}</span> por mês que ia para as parcelas agora pode virar reserva e investimento.</p>
+          <button class="btn btn-secondary btn-sm" type="button" *ngIf="monthly > 0" (click)="useDebtBudgetForSaving()">Usar <span class="money">{{ money(monthly) }}</span> como aporte mensal</button></div></div>
+
+        <div class="grid-4">
+          <div class="card stat"><span class="label"><q-icon name="piggy" />Total guardado</span><span class="value money">{{ money(sv.total()) }}</span><span class="hint">{{ goals().length }} caixinha{{ goals().length === 1 ? '' : 's' }}</span></div>
+          <div class="card stat"><span class="label"><q-icon name="flag" />Soma das metas</span><span class="value money">{{ money(sv.targetTotal()) }}</span><span class="hint">{{ sv.targetTotal() > 0 ? num(Math.min(100, sv.total() / sv.targetTotal() * 100), 0) + '% alcançado' : 'Defina metas nas caixinhas' }}</span></div>
+          <div class="card stat"><span class="label"><q-icon name="shield" />Reserva sugerida</span><span class="value money">{{ money(reserveRange().min) }}</span><span class="hint">3 a 6 meses do essencial: até <span class="money">{{ money(reserveRange().max) }}</span></span></div>
+          <div class="card stat"><span class="label"><q-icon name="trend" />Aporte planejado</span><span class="value money">{{ money(sv.state().plan.monthly) }}</span><span class="hint">por mês, a {{ pct(sv.state().plan.rate) }} ao mês</span></div>
+        </div>
+
+        <div class="grid-2">
+          <section class="card stack" aria-labelledby="goals-h">
+            <div class="card-head"><div><h2 id="goals-h">Suas caixinhas</h2><p>Uma para cada objetivo. A reserva de emergência vem primeiro.</p></div></div>
+            <div class="empty" *ngIf="!goals().length"><span class="mark"><q-icon name="piggy" /></span><b>Nenhuma caixinha ainda</b><p>Comece pela reserva de emergência: ela protege você de voltar para as dívidas.</p></div>
+            <button class="btn btn-primary" type="button" *ngIf="!hasReserve()" (click)="createReserve()"><q-icon name="shield" />Criar reserva de emergência</button>
+            <div class="list" *ngIf="goals().length">
+              <div class="goal-row" *ngFor="let g of goals()">
+                <div class="row-wrap spread"><div><div class="title-sm">{{ g.name }}</div><div class="sub">{{ goalKindLabel(g.kind) }}</div></div>
+                  <div class="row-wrap"><span class="title-sm money">{{ money(goalSaved(g)) }}</span><span class="muted" *ngIf="g.target > 0" style="font-size:var(--fs-sm)">de <span class="money">{{ money(g.target) }}</span></span>
+                    <span class="badge badge-ok" *ngIf="g.target > 0 && goalPct(g) >= 100"><q-icon name="check" />Meta alcançada</span>
+                    <button class="btn btn-ghost btn-icon btn-sm" type="button" (click)="removeGoal(g)" [attr.aria-label]="'Excluir ' + g.name"><q-icon name="trash" /></button></div></div>
+                <div class="progress-line" *ngIf="g.target > 0" role="progressbar" [attr.aria-label]="'Meta de ' + g.name" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="Math.round(goalPct(g))"><i [style.width.%]="goalPct(g)"></i></div>
+              </div>
+            </div>
+            <details class="disclose"><summary>Nova caixinha</summary>
+              <form class="stack" style="padding-top:4px" (ngSubmit)="addGoal()" novalidate>
+                <div class="form-grid">
+                  <label class="field">Nome<input class="input" name="goalName" [(ngModel)]="goalForm.name" maxlength="60" placeholder="Ex.: Viagem, notebook, aposentadoria"></label>
+                  <label class="field">Tipo<select class="select" name="goalKind" [(ngModel)]="goalForm.kind"><option value="reserva">Reserva de emergência</option><option value="objetivo">Objetivo</option><option value="investimento">Investimento de longo prazo</option></select></label>
+                  <label class="field">Meta<div class="input-group"><span class="affix">R$</span><input class="input" name="goalTarget" type="number" min="0" step="0.01" [(ngModel)]="goalForm.target" inputmode="decimal"></div><small>Opcional.</small></label>
+                </div>
+                <div class="row-wrap"><button class="btn btn-secondary" type="submit"><q-icon name="plus" />Criar caixinha</button></div>
+              </form>
+            </details>
+          </section>
+
+          <section class="card stack" aria-labelledby="move-h">
+            <div class="card-head"><div><h2 id="move-h">Guardar ou retirar</h2><p>Anote o que você separou (ou usou). O dinheiro de verdade fica no seu banco.</p></div></div>
+            <p class="muted" *ngIf="!goals().length">Crie uma caixinha para começar a registrar.</p>
+            <form class="stack" *ngIf="goals().length" (ngSubmit)="registerMove()" novalidate>
+              <div class="seg" role="group" aria-label="Tipo de movimento"><button type="button" (click)="moveForm.dir = 'in'" [attr.aria-pressed]="moveForm.dir === 'in'">Guardar</button><button type="button" (click)="moveForm.dir = 'out'" [attr.aria-pressed]="moveForm.dir === 'out'">Retirar</button></div>
+              <div class="form-grid">
+                <label class="field">Caixinha<select class="select" name="moveGoal" [(ngModel)]="moveForm.goalId"><option value="" disabled>Escolha</option><option *ngFor="let g of goals()" [value]="'' + g.id">{{ g.name }}</option></select></label>
+                <label class="field">Valor<div class="input-group"><span class="affix">R$</span><input class="input" name="moveAmount" type="number" min="0.01" step="0.01" [(ngModel)]="moveForm.amount" inputmode="decimal"></div></label>
+                <label class="field">Data<input class="input" name="moveDate" type="date" [(ngModel)]="moveForm.date"></label>
+              </div>
+              <p class="muted" style="font-size:var(--fs-sm)" aria-live="polite" *ngIf="saveMessage()">{{ saveMessage() }}</p>
+              <div class="row-wrap"><button class="btn btn-primary" type="submit" [disabled]="svBusy() || sessionExpired()"><q-icon [name]="moveForm.dir === 'in' ? 'plus' : 'download'" />{{ moveForm.dir === 'in' ? 'Registrar guardado' : 'Registrar retirada' }}</button></div>
+            </form>
+            <div class="list" *ngIf="recentMoves().length">
+              <div class="list-row" *ngFor="let m of recentMoves()"><div class="grow"><div class="title-sm">{{ goalName(m.goalId) }}</div><div class="sub">{{ m.iso | date:'dd/MM/yyyy' }} · {{ m.amount > 0 ? 'guardado' : 'retirado' }}</div></div>
+                <span class="title-sm money">{{ m.amount > 0 ? '+' : '−' }}{{ money(Math.abs(m.amount)) }}</span>
+                <button class="btn btn-ghost btn-sm" type="button" (click)="undoMove(m)">Desfazer</button></div>
+            </div>
+          </section>
+        </div>
+
+        <section class="card stack" aria-labelledby="sim-h">
+          <div class="card-head"><div><h2 id="sim-h">Quanto pode render</h2><p>Juros compostos com aporte todo mês. Use a taxa mensal do investimento que você está olhando.</p></div></div>
+          <div class="form-grid">
+            <label class="field">Já guardado<div class="input-group"><span class="affix">R$</span><input class="input" name="simStart" type="number" min="0" step="0.01" [(ngModel)]="simForm.start" inputmode="decimal"></div></label>
+            <label class="field">Aporte por mês<div class="input-group"><span class="affix">R$</span><input class="input" name="simMonthly" type="number" min="0" step="0.01" [(ngModel)]="simForm.monthly" inputmode="decimal"></div></label>
+            <label class="field">Rendimento ao mês<div class="input-group"><input class="input" name="simRate" type="number" min="0" max="20" step="0.01" [(ngModel)]="simForm.rate" inputmode="decimal"><span class="affix">%</span></div><small>Ex.: 0,8% ao mês. Confira a taxa líquida com a instituição.</small></label>
+            <label class="field">Por quantos meses<input class="input" name="simMonths" type="number" min="1" max="600" step="1" [(ngModel)]="simForm.months" inputmode="numeric"></label>
+          </div>
+          <div class="grid-3" *ngIf="simResult() as r">
+            <div class="stat"><span class="label">Em {{ r.months }} {{ r.months === 1 ? 'mês' : 'meses' }}</span><span class="value money">{{ money(r.final) }}</span><span class="hint">{{ endLabel(r.months + 1) }}</span></div>
+            <div class="stat"><span class="label">Saiu do seu bolso</span><span class="value money">{{ money(r.invested) }}</span></div>
+            <div class="stat"><span class="label">Rendimento estimado</span><span class="value money">{{ money(r.earned) }}</span></div>
+          </div>
+          <ng-container *ngTemplateOutlet="chartTpl; context: { $implicit: savingsChart() }"></ng-container>
+          <div class="row-wrap"><button class="btn btn-secondary" type="button" (click)="saveSimPlan()">Salvar como meu plano de guardar</button></div>
+          <p class="muted" style="font-size:var(--fs-xs)">Estimativa sem imposto de renda, taxas nem inflação. Rendimentos mudam com o tempo. Isto não é recomendação de investimento.</p>
+        </section>
+      </ng-container>
+
+      <!-- ═════════ CONEXÕES ═════════ -->
+      <ng-container *ngIf="page() === 'accounts'">
+        <header class="page-head k-head"><div><h1>Contas e conexões</h1><p>Clareza também é saber os limites. Aqui está o que funciona hoje e o que ainda depende de uma conexão real.</p></div><span class="k-art" aria-hidden="true"><q-icon name="link" /></span></header>
+        <section class="k-of" aria-labelledby="of-h">
+          <span class="tile-ico"><q-icon name="school" /></span>
+          <div class="grow"><h2 id="of-h">Open Finance</h2><p>Importar gastos, rendas e dívidas direto do banco exige um provedor autorizado pelo Banco Central e contrato. Isso ainda não está configurado.</p></div>
+          <span class="badge badge-quiet">Indisponível</span>
+        </section>
+        <div class="callout callout-soft"><q-icon name="edit" /><div><b>Enquanto isso, cadastro manual</b><p>Suas dívidas, orçamento e caixinhas funcionam normalmente com valores que você informa.</p><button class="btn btn-secondary btn-sm" type="button" (click)="openNewDebt()"><q-icon name="plus" />Cadastrar dívida</button></div></div>
+        <section class="card account-card">
+          <div><h2>{{ auth.authenticated() ? (apiConnected() ? 'Conta Quita conectada' : 'Sessão Quita ativa') : auth.configured() ? 'Você está usando sem conta' : 'Uso neste aparelho' }}</h2>
+            <p class="muted" style="font-size:var(--fs-sm)">{{ auth.authenticated() ? (apiConnected() ? 'Sua sessão está ativa e o servidor respondeu. Dívidas, orçamento, pagamentos, planos e cenários ficam vinculados à sua conta.' : 'A autenticação está ativa, mas o servidor ainda não confirmou os dados nesta sessão.') : auth.configured() ? 'Entre para guardar seus dados na sua conta e usar em outros aparelhos.' : 'O login não está configurado neste ambiente. Seus dados ficam só neste navegador.' }}</p></div>
+          <span class="badge" [ngClass]="auth.authenticated() && apiConnected() ? 'badge-ok' : 'badge-quiet'">{{ auth.authenticated() && apiConnected() ? 'Servidor respondeu' : auth.authenticated() ? 'Sessão ativa' : 'Sem sessão' }}</span>
+          <div class="row-wrap"><button class="btn btn-primary" type="button" *ngIf="auth.configured() && !auth.authenticated()" (click)="openAuth()">Entrar na conta Quita</button><button class="btn btn-secondary" type="button" *ngIf="auth.authenticated()" (click)="auth.logout()">Sair da conta</button></div>
+        </section>
+        <section class="card stack" *ngIf="auth.authenticated() && connectionsView() as cv">
+          <div class="card-head"><div><h2>Conexões na sua conta</h2><p>{{ cv.note }}</p></div><span class="badge" [ngClass]="cv.providers.length ? 'badge-info' : 'badge-quiet'">{{ cv.providers.length ? cv.providers.length + ' provedor(es) configurado(s)' : 'Nenhum provedor configurado' }}</span></div>
+          <div class="list" *ngIf="cv.connections.length">
+            <div class="list-row" *ngFor="let x of cv.connections"><div class="grow"><div class="title-sm">{{ x.institution }}</div><div class="sub">via {{ x.provider }} · {{ x.lastSyncAt ? 'última atualização em ' + (x.lastSyncAt | date:'dd/MM/yyyy HH:mm') : 'sem atualização ainda' }}{{ x.consentExpiresAt ? ' · consentimento até ' + (x.consentExpiresAt | date:'dd/MM/yyyy') : '' }}{{ x.lastError ? ' · ' + x.lastError : '' }}</div></div>
+              <span class="badge" [ngClass]="connectionBadge(x.status)">{{ connectionLabel(x.status) }}</span>
+              <button class="btn btn-ghost btn-sm" type="button" *ngIf="x.status !== 'REVOGADO'" (click)="revokeConnection(x)">Revogar</button></div>
+          </div>
+          <ng-container *ngIf="cv.providers.length">
+            <div class="callout callout-soft"><q-icon name="shield" /><div><b>A autorização acontece no ambiente do provedor</b><p>O Quita nunca pede a senha do banco. Ambiente declarado: {{ cv.providers[0].environment }}.</p></div></div>
+            <div class="row-wrap"><input class="input" style="flex:1 1 220px" maxlength="120" placeholder="Instituição (ex.: nome do banco)" [(ngModel)]="newInstitution" aria-label="Instituição"><button class="btn btn-primary" type="button" *ngFor="let p of cv.providers" (click)="startConnection(p.id)">Conectar via {{ p.name }}</button></div>
+          </ng-container>
+        </section>
+        <div class="grid-eq">
+          <section class="card stack"><div class="card-head"><div><h2>Como será uma conexão</h2><p>Quando existir, cada conta mostrará estes estados reais.</p></div></div>
+            <div class="steps"><div class="step" *ngFor="let x of [['Aguardando consentimento','Você autoriza no ambiente do seu banco. O Quita nunca pede senha de banco.'],['Conectado','Mostra a fonte e o horário real da última atualização.'],['Desatualizado ou com erro','Aviso honesto. Dado antigo não vira certeza.'],['Expirado ou revogado','Você revoga quando quiser e a coleta para.']]; let i = index"><span class="dot">{{ i + 1 }}</span><div><div class="title-sm">{{ x[0] }}</div><p>{{ x[1] }}</p></div></div></div>
+            <div class="callout callout-soft"><q-icon name="shield" /><div><b>Sem botão de conexão de mentira</b><p>Enquanto não houver integração comprovada, nada aqui finge estar conectado. Dívidas fora do banco continuam manuais.</p></div></div></section>
+          <section class="card stack"><div class="card-head"><h2>O que você já pode usar</h2></div>
+            <div class="list">
+              <div class="list-row" *ngFor="let x of ['Cadastro, correção e confirmação de saldos','Pagamentos com desfazer e histórico','Estratégias e plano explicado','Simulador com eventos mês a mês','Comparador de propostas e juros embutidos','Calendário de caixa e lembretes por arquivo .ics','Uso offline neste aparelho']"><span class="grow title-sm">{{ x }}</span><span class="badge badge-ok"><q-icon name="check" />Funcionando</span></div>
+              <div class="list-row"><span class="grow title-sm" [style.color]="auth.configured() ? null : 'var(--ink-3)'">Conta Quita e sincronização entre aparelhos</span><span class="badge" [ngClass]="auth.configured() ? 'badge-ok' : 'badge-quiet'">{{ auth.configured() ? 'Com login' : 'Precisa de login configurado' }}</span></div>
+              <div class="list-row" *ngFor="let x of [['Conexão bancária real (Open Finance)','Precisa de provedor e contrato'],['Assistente com IA','Precisa de serviço e consentimento'],['Notificações automáticas','Precisa de servidor de envio'],['Aplicativo nas lojas','Etapa própria']]"><span class="grow title-sm" style="color:var(--ink-3)">{{ x[0] }}</span><span class="badge badge-quiet">{{ x[1] }}</span></div>
+            </div></section>
+        </div>
+        <section class="card stack"><div class="card-head"><h2 class="k-title-ico"><q-icon name="shield" />Seus dados continuam sob seu controle</h2></div>
+          <ul style="margin:0;padding-left:20px;color:var(--ink-2);font-size:var(--fs-sm);line-height:2">
+            <li *ngIf="!accountMode()">Sem conta, os dados financeiros ficam apenas neste navegador. Nada é enviado a servidores nem a serviços de IA.</li>
+            <li *ngIf="accountMode()">Com conta, os dados ficam no servidor do Quita, vinculados ao seu login. Nada é enviado a credores, bancos ou serviços de IA.</li>
+            <li>Os dados deste aparelho só vão para a conta com a sua autorização, em Meu espaço.</li>
+            <li>Você pode exportar tudo e apagar os dados a qualquer momento.</li>
+            <li>Todo cálculo segue regras visíveis em "Como calculamos". Não há análise oculta.</li>
+          </ul>
+          <div><button class="btn btn-secondary" type="button" (click)="go('settings')">Gerenciar e exportar meus dados</button></div></section>
+      </ng-container>
+
+      <!-- ═════════ MEU ESPAÇO ═════════ -->
+      <ng-container *ngIf="page() === 'settings'">
+        <header class="page-head"><div><h1>Meu espaço</h1><p>Seu plano, do seu jeito. Dados, aparência e privacidade.</p></div></header>
+        <section class="k-profile" aria-label="Perfil">
+          <span class="k-avatar" aria-hidden="true">{{ initials(displayName()) || 'Q' }}</span>
+          <div class="grow"><b>{{ displayName() }}</b><span class="badge" [ngClass]="accountMode() ? 'badge-ok' : demo() ? 'badge-warn' : 'badge-quiet'">{{ accountMode() ? 'Conta Quita' : demo() ? 'Convidado · dados de exemplo' : 'Convidado · dados neste aparelho' }}</span></div>
+        </section>
+        <nav class="k-menu card" aria-label="Atalhos de Meu espaço">
+          <button class="action-row" type="button" (click)="focusField('name')"><span class="tile-ico"><q-icon name="user" /></span><span class="grow">Meu perfil</span><q-icon name="chevron" /></button>
+          <div class="action-row"><span class="tile-ico"><q-icon name="moon" /></span><span class="grow" id="dark-l">Tema escuro<small>{{ theme() === 'auto' ? 'Automático, segue o sistema' : theme() === 'dark' ? 'Ligado' : 'Desligado' }}</small></span><button class="switch" type="button" role="switch" aria-labelledby="dark-l" [attr.aria-checked]="theme() === 'dark'" (click)="setTheme(theme() === 'dark' ? 'light' : 'dark')"><i></i></button></div>
+          <div class="action-row"><span class="tile-ico"><q-icon [name]="privacy() ? 'eyeOff' : 'eye'" /></span><span class="grow" id="priv-l">Modo discreto<small>Oculta os valores em dinheiro</small></span><button class="switch" type="button" role="switch" aria-labelledby="priv-l" [attr.aria-checked]="privacy()" (click)="togglePrivacy()"><i></i></button></div>
+          <button class="action-row" type="button" (click)="openDialog('alerts')"><span class="tile-ico"><q-icon name="bell" /></span><span class="grow">Avisos<small>Calculados neste aparelho. Sem notificações push.</small></span><q-icon name="chevron" /></button>
+          <button class="action-row" type="button" (click)="exportData()"><span class="tile-ico"><q-icon name="download" /></span><span class="grow">Exportar dados (JSON)</span><q-icon name="chevron" /></button>
+          <button class="action-row" type="button" (click)="go('save')"><span class="tile-ico"><q-icon name="trophy" /></span><span class="grow">Metas e caixinhas</span><q-icon name="chevron" /></button>
+          <button class="action-row" type="button" (click)="go('accounts')"><span class="tile-ico"><q-icon name="link" /></span><span class="grow">Contas e conexões</span><q-icon name="chevron" /></button>
+          <button class="action-row" type="button" *ngIf="auth.configured() && !auth.authenticated()" (click)="openAuth()"><span class="tile-ico"><q-icon name="lock" /></span><span class="grow">Entrar na conta Quita</span><q-icon name="chevron" /></button>
+          <button class="action-row" type="button" *ngIf="auth.authenticated()" (click)="auth.logout()"><span class="tile-ico"><q-icon name="lock" /></span><span class="grow">Sair da conta</span><q-icon name="chevron" /></button>
+        </nav>
+        <div class="grid-eq">
+          <div class="stack-lg">
+            <section class="card stack"><div class="card-head"><h2>Perfil</h2><span class="badge" [ngClass]="accountMode() ? 'badge-ok' : demo() ? 'badge-warn' : 'badge-ok'">{{ accountMode() ? 'Conta' : demo() ? 'Demonstração' : 'Seus dados' }}</span></div>
+              <form class="stack" (ngSubmit)="saveProfile()"><label class="field">Seu nome<input class="input" name="name" maxlength="60" [(ngModel)]="profileName" required></label><small class="muted" *ngIf="accountMode()">Na conta, o nome exibido vem do seu login ({{ auth.displayName() || 'sem nome' }}).</small><div><button class="btn btn-primary" type="submit">Salvar nome</button></div></form></section>
+            <section class="card stack"><div class="card-head"><h2>Aparência e privacidade</h2></div>
+              <div class="stack"><div><div class="title-sm" style="margin-bottom:8px">Tema</div><div class="seg" role="group" aria-label="Tema"><button type="button" *ngFor="let x of [['auto','Automático'],['light','Claro'],['dark','Escuro']]" (click)="setTheme($any(x[0]))" [attr.aria-pressed]="theme() === x[0]">{{ x[1] }}</button></div></div>
+                <label class="check"><input type="checkbox" [checked]="privacy()" (change)="togglePrivacy()"><span><b>Modo discreto</b><br><span class="muted">Borra os valores em dinheiro na tela. Passe o mouse ou toque para ver. Atalho: tecla P.</span></span></label></div></section>
+            <section class="card stack" *ngIf="accountMode() && auth.authenticated()"><div class="card-head"><div><h2>Autorizações</h2><p>Consentimentos registrados na sua conta.</p></div></div>
+              <p class="muted" style="font-size:var(--fs-sm)" *ngIf="!consents().length">Nenhuma autorização registrada.</p>
+              <div class="list"><div class="list-row" *ngFor="let c of consents()"><div class="grow"><div class="title-sm">Enviar dados deste aparelho para a conta</div><div class="sub">Termos {{ c.termsVersion }} · concedida em {{ c.grantedAt | date:'dd/MM/yyyy' }}{{ c.revokedAt ? ' · revogada em ' + (c.revokedAt | date:'dd/MM/yyyy') : '' }}</div></div><span class="badge" [ngClass]="c.revokedAt ? 'badge-quiet' : 'badge-ok'">{{ c.revokedAt ? 'Revogada' : 'Ativa' }}</span><button class="btn btn-ghost btn-sm" type="button" *ngIf="!c.revokedAt" (click)="revokeConsent(c)">Revogar</button></div></div></section>
+          </div>
+          <div class="stack-lg">
+            <section class="card stack"><div class="card-head"><div><h2>Seu plano vai com você</h2><p>{{ accountMode() ? 'Exporte uma cópia completa da conta: dívidas, orçamento, pagamentos, planos, cenários e autorizações.' : 'Exporte para guardar ou trocar de aparelho. Importe uma cópia para continuar.' }}</p></div></div>
+              <div class="row-wrap"><button class="btn btn-primary" type="button" (click)="exportData()"><q-icon name="download" />Exportar dados</button><label class="btn btn-secondary" style="cursor:pointer" *ngIf="!accountMode()"><q-icon name="upload" />Importar cópia<input type="file" accept="application/json,.json" class="sr-only" (change)="previewImport($event)"></label></div>
+              <div class="import-summary" *ngIf="importPreview() as p"><b>Cópia válida: {{ p.debts }} dívida(s) e {{ p.history }} registro(s).</b><span>Importar substitui os dados deste aparelho.</span><div class="row-wrap"><button class="btn btn-primary btn-sm" type="button" (click)="confirmImport()">Substituir pelos dados importados</button><button class="btn btn-secondary btn-sm" type="button" (click)="importPreview.set(null)">Cancelar</button></div></div>
+              <div class="callout callout-warn"><q-icon name="lock" /><div><b>O arquivo não é criptografado</b><p>Ele contém seus dados financeiros. Guarde em um lugar que só você acessa.{{ accountMode() ? '' : ' Antes de substituir, mostramos um resumo da cópia.' }}</p></div></div></section>
+
+            <section class="card stack" *ngIf="accountMode() && auth.authenticated() && hasLocalData()"><div class="card-head"><div><h2>Dados deste aparelho</h2><p>Este navegador tem dívidas ou caixinhas salvas sem conta. Você pode enviá-las para a conta. Enviar de novo não duplica nada.</p></div></div>
+              <div><button class="btn btn-secondary" type="button" *ngIf="syncStep() === 'idle' || syncStep() === 'done'" (click)="startSync()"><q-icon name="upload" />Enviar dados deste aparelho para a conta</button></div>
+              <div class="import-summary" *ngIf="syncStep() === 'consent'"><p><b>Autorização (termos {{ termsVersion }}).</b> As dívidas, o orçamento, os registros de pagamento e as caixinhas de Guardar e investir deste aparelho serão guardados no servidor do Quita, vinculados à sua conta, para sincronizar entre aparelhos. Você pode revogar e apagar a qualquer momento nesta tela. Nada é compartilhado com credores ou bancos.</p>
+                <label class="check"><input type="checkbox" [(ngModel)]="syncAgree"><span>Autorizo o envio desses dados para a minha conta</span></label>
+                <div class="row-wrap"><button class="btn btn-primary btn-sm" type="button" (click)="grantSyncConsent()">Continuar</button><button class="btn btn-secondary btn-sm" type="button" (click)="syncStep.set('idle')">Cancelar</button></div></div>
+              <div class="import-summary" *ngIf="syncReport() as r">
+                <span *ngIf="!r.applied"><b>Resumo antes de enviar:</b> {{ r.debtsCreated }} dívida(s) nova(s), {{ r.debtsExisting }} já na conta; {{ r.paymentsCreated }} pagamento(s) novo(s), {{ r.paymentsExisting }} já registrados{{ r.paymentsWithoutDebt ? ', ' + r.paymentsWithoutDebt + ' sem dívida correspondente' : '' }}; {{ r.goalsCreated }} caixinha(s) nova(s), {{ r.goalsExisting }} já na conta; {{ r.movesCreated }} movimento(s) de caixinha novo(s). Orçamento: {{ r.budget }}.</span>
+                <span *ngIf="r.applied"><b>Enviado:</b> {{ r.debtsCreated }} dívida(s), {{ r.paymentsCreated }} pagamento(s), {{ r.goalsCreated }} caixinha(s) e {{ r.movesCreated }} movimento(s) criados. Orçamento: {{ r.budget }}.</span>
+                <div class="row-wrap" *ngIf="!r.applied"><button class="btn btn-primary btn-sm" type="button" (click)="confirmSync()">Enviar para a conta</button></div></div></section>
+
+            <section class="card stack" *ngIf="!accountMode()"><div class="card-head"><h2>Recomeçar</h2></div>
+              <div class="row-wrap"><button class="btn btn-secondary" type="button" (click)="startEmpty()">Começar com meus números</button><button class="btn btn-ghost" type="button" (click)="restoreDemo()">Restaurar exemplos</button><button class="btn btn-ghost" type="button" (click)="openWizard()">Refazer a introdução</button></div>
+              <hr style="border:0;border-top:1px solid var(--line);width:100%">
+              <button class="btn btn-danger" type="button" (click)="eraseLocal()" style="justify-self:start"><q-icon name="trash" />Apagar meus dados deste navegador</button></section>
+
+            <section class="card stack" *ngIf="canInstall()"><div class="card-head"><div><h2>Instalar o Quita</h2><p>Abre como um app e funciona sem internet.</p></div></div><div><button class="btn btn-primary" type="button" (click)="install()">Instalar neste aparelho</button></div></section>
+
+            <section class="card stack danger-zone" *ngIf="accountMode() && auth.authenticated()"><div class="card-head"><div><h2>Apagar dados da conta</h2><p>Apaga dívidas, orçamento, pagamentos, planos, cenários e autorizações guardados no Quita. A auditoria mantém só registros técnicos, sem valores. O login no provedor de identidade não é apagado por aqui.</p></div></div>
+              <label class="field">Digite {{ eraseConfirmation }} para confirmar<input class="input" [(ngModel)]="eraseText" autocomplete="off"></label>
+              <button class="btn btn-danger" type="button" [disabled]="eraseText.trim() !== eraseConfirmation" (click)="eraseAccountData()" style="justify-self:start"><q-icon name="trash" />Apagar dados da conta</button></section>
+          </div>
+        </div>
+        <p class="foot">Quita v3 · motor {{ D.sim.engine }} · {{ accountMode() ? 'dados na sua conta' : 'dados guardados só neste navegador' }}</p>
+      </ng-container>
+    </div></main>
+  </div>
+</div>
+
+<nav class="tabbar" aria-label="Navegação" [hidden]="entry()">
+  <button type="button" (click)="go('home')" [attr.aria-current]="tabCurrent('home') ? 'page' : null"><q-icon name="home" />Hoje</button>
+  <button type="button" (click)="go('debts')" [attr.aria-current]="tabCurrent('debts') ? 'page' : null"><q-icon name="debts" />Dívidas</button>
+  <button type="button" (click)="go('plan')" [attr.aria-current]="tabCurrent('plan') ? 'page' : null"><q-icon name="plan" />Plano</button>
+  <button type="button" (click)="go('budget')" [attr.aria-current]="tabCurrent('budget') ? 'page' : null"><q-icon name="budget" />Orçamento</button>
+  <button type="button" (click)="openDialog('more')" [attr.aria-current]="tabCurrent('more') ? 'page' : null"><q-icon name="more" />Mais</button>
+</nav>
+
+<!-- Diálogos (folhas no celular) -->
+<dialog #dlg class="dlg" [class.wide]="dialog() === 'tight'" aria-labelledby="dlg-title" (close)="onDialogClose()">
+  <ng-container *ngIf="dialog() && d() as D">
+    <div class="dlg-head"><h2 id="dlg-title">{{ dialogTitle() }}</h2><button class="btn btn-ghost btn-icon" type="button" (click)="closeDialog()" aria-label="Fechar"><q-icon name="close" /></button></div>
+    <div class="dlg-body">
+      <form class="stack" *ngIf="dialog() === 'debt'" (ngSubmit)="saveDebt()" novalidate>
+        <label class="field">Nome da dívida<input class="input" name="name" maxlength="80" placeholder="Ex.: Cartão PicPay" [(ngModel)]="form.name" required autocomplete="off"></label>
+        <div class="form-grid">
+          <label class="field">Saldo atual<div class="input-group"><span class="affix">R$</span><input class="input" name="balance" type="number" min="0" step="0.01" [(ngModel)]="form.balance" required inputmode="decimal"></div><small>{{ form.id !== null ? (accountMode() ? 'Corrige o cadastro. Não registra pagamento.' : 'Se mudar o saldo, registramos um ajuste. Ajuste não é pagamento.') : 'Valor que o credor cobra hoje.' }}</small></label>
+          <label class="field">Parcela mensal<div class="input-group"><span class="affix">R$</span><input class="input" name="minimum" type="number" min="0" step="0.01" [(ngModel)]="form.minimum" required inputmode="decimal"></div></label>
+          <label class="field">Taxa de juros ao mês<div class="input-group suffix"><input class="input" name="rate" type="number" min="0" max="100" step="0.01" [(ngModel)]="form.rate" inputmode="decimal" [disabled]="form.unknown"><span class="affix">% a.m.</span></div></label>
+          <label class="field">Dia do vencimento<input class="input" name="day" type="number" min="1" max="31" step="1" [(ngModel)]="form.day" required inputmode="numeric"><small>Dia 29 a 31 vale o último dia dos meses menores.</small></label>
+        </div>
+        <label class="check"><input type="checkbox" name="unknown" [(ngModel)]="form.unknown"><span><b>Não sei a taxa</b><br><span class="muted">Taxa não informada não é zero. A previsão fica marcada como otimista até você completar.</span></span></label>
+        <details class="disclose"><summary>Calcular a taxa pela parcela</summary><div class="stack" style="padding-top:4px"><p>Use uma compra parcelada ou um acordo: informe o valor à vista, a parcela e quantas parcelas.</p>
+          <div class="form-grid"><label class="field">Valor à vista ou financiado<div class="input-group"><span class="affix">R$</span><input class="input" name="cpv" type="number" min="0" step="0.01" [(ngModel)]="calc.pv" inputmode="decimal"></div></label><label class="field">Valor da parcela<div class="input-group"><span class="affix">R$</span><input class="input" name="cpmt" type="number" min="0" step="0.01" [(ngModel)]="calc.pmt" inputmode="decimal"></div></label><label class="field">Número de parcelas<input class="input" name="cn" type="number" min="1" max="600" step="1" [(ngModel)]="calc.n" inputmode="numeric"></label></div>
+          <div><button class="btn btn-secondary btn-sm" type="button" (click)="calcRate()">Calcular e usar a taxa</button></div></div></details>
+        <label class="check"><input type="checkbox" name="essential" [(ngModel)]="form.essential"><span><b>Risco ao essencial</b><br><span class="muted">Moradia, luz, água ou comida. Esta dívida passa na frente de qualquer estratégia.</span></span></label>
+        <p class="muted" style="font-size:var(--fs-sm)" role="status" *ngIf="formMessage()">{{ formMessage() }}</p>
+        <div class="dlg-foot"><button class="btn btn-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Salvando…' : form.id !== null ? 'Salvar alterações' : 'Cadastrar dívida' }}</button><button class="btn btn-secondary" type="button" (click)="closeDialog()">Cancelar</button></div>
+      </form>
+
+      <ng-container *ngIf="dialog() === 'pay' && selected() as x">
+        <p>Registrar pagamento de <b>{{ x.name }}</b>.</p>
+        <div class="callout callout-soft"><q-icon name="info" /><div><b>Registro manual</b><p>Saldo cadastrado de <span class="money">{{ money(x.balance) }}</span>. {{ accountMode() ? 'Na conta, o registro fica no histórico e não altera o saldo.' : 'Isto atualiza o seu plano.' }} Não faz transferência bancária nem prova o pagamento.</p></div></div>
+        <form class="stack" (ngSubmit)="submitPay()" novalidate>
+          <div class="form-grid"><label class="field">Valor pago<div class="input-group"><span class="affix">R$</span><input class="input" name="amount" type="number" min="0.01" [max]="x.balance" step="0.01" [(ngModel)]="payAmount" [readonly]="!!payKey()" required inputmode="decimal"></div></label><label class="field">Data do pagamento<input class="input" name="date" type="date" [max]="todayIso" [(ngModel)]="payDate" [readonly]="!!payKey()" required></label></div>
+          <p class="muted" style="font-size:var(--fs-sm)" role="status" *ngIf="formMessage()">{{ formMessage() }}</p>
+          <div class="dlg-foot"><button class="btn btn-primary" type="submit" [disabled]="saving()">{{ saving() ? 'Salvando…' : payKey() ? 'Tentar de novo' : 'Registrar pagamento' }}</button><button class="btn btn-secondary" type="button" (click)="closeDialog()">Cancelar</button></div>
+        </form>
+      </ng-container>
+
+      <ng-container *ngIf="dialog() === 'detail' && selected() as x">
+        <ng-container *ngIf="detailInfo(x) as info">
+          <div class="dd-head">
+            <div class="avatar dd-avatar" [class.done]="info.done" aria-hidden="true">{{ initials(x.name) }}</div>
+            <b class="dd-amount money">{{ money(x.balance) }}</b>
+            <span class="muted">{{ x.confirmedAt ? 'Saldo confirmado em ' + formatDate(x.confirmedAt) : 'Saldo informado, sem confirmação' }}</span>
+            <div class="row-wrap" style="justify-content:center"><span class="badge" [ngClass]="debtStatus(x) === 'late' ? 'badge-danger' : 'badge-ok'">{{ debtStatus(x) === 'paid' ? 'Quitada' : debtStatus(x) === 'late' ? 'Atrasada' : 'Em dia' }}</span><span class="badge badge-warn" *ngIf="x.essential"><q-icon name="alert" />Essencial em risco</span><span class="badge badge-warn" *ngIf="x.rate === null">Taxa não informada</span></div>
+          </div>
+          <div class="dd-stats">
+            <div><small>Taxa</small><b>{{ x.rate !== null ? pct(x.rate) + ' ao mês' : '—' }}</b></div>
+            <div><small>Parcela</small><b class="money">{{ money(x.minimum) }}</b></div>
+            <div><small>Vencimento</small><b>{{ x.dueDay ? 'Dia ' + x.dueDay : '—' }}</b></div>
+          </div>
+          <div class="debt-bar" *ngIf="debtPct(x) as pc"><div class="progress-line" role="progressbar" aria-label="Pago desta dívida" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="Math.round(pc)"><i [style.width.%]="pc"></i></div><span>{{ num(pc, 0) }}% pago</span></div>
+          <div class="result-tri" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+            <div><small>Juros estimados por mês</small><b class="money">{{ info.g.rateKnown ? money(info.g.monthlyInterest) : '—' }}</b><span>{{ info.g.rateKnown ? 'sobre o saldo atual' : 'informe a taxa para estimar' }}</span></div>
+            <div><small>Quitação prevista</small><b style="font-size:18px">{{ info.done ? 'Quitada' : info.ev ? (info.ev.month ? endLabel(info.ev.month) : 'Agora') : 'Sem previsão' }}</b><span>no plano atual</span></div>
+          </div>
+          <div class="callout callout-warn" *ngIf="info.g.rateKnown && !info.g.minimumCoversInterest && !info.done"><q-icon name="alert" /><div><b>Os juros passam da parcela</b><p>Pagando só a parcela de <span class="money">{{ money(x.minimum) }}</span>, o saldo não cai. É um bom candidato a negociação ou a um pagamento maior.</p></div></div>
+          <div *ngIf="!sessionExpired()"><h3 class="dd-sec">Ações</h3>
+            <div class="action-list">
+              <button class="action-row" type="button" *ngIf="!info.done" (click)="openPay(x)"><span class="tile-ico"><q-icon name="check" /></span><span class="grow">Registrar pagamento</span><q-icon name="chevron" /></button>
+              <button class="action-row" type="button" *ngIf="!info.done" (click)="gotoNegotiate(x)"><span class="tile-ico"><q-icon name="negotiate" /></span><span class="grow">Renegociar</span><q-icon name="chevron" /></button>
+              <button class="action-row" type="button" *ngIf="!info.done" (click)="go('lab')"><span class="tile-ico"><q-icon name="lab" /></span><span class="grow">Simular quitação</span><q-icon name="chevron" /></button>
+              <button class="action-row" type="button" (click)="openEdit(x)"><span class="tile-ico"><q-icon name="edit" /></span><span class="grow">Editar dívida</span><q-icon name="chevron" /></button>
+              <button class="action-row" type="button" *ngIf="!info.done" (click)="openAdjust(x)"><span class="tile-ico"><q-icon name="refresh" /></span><span class="grow">Ajustar saldo<small>Correção informada pelo credor. Não é pagamento.</small></span><q-icon name="chevron" /></button>
+              <button class="action-row" type="button" *ngIf="!info.done" (click)="confirmBalance(x)"><span class="tile-ico"><q-icon name="shield" /></span><span class="grow">Confirmar saldo</span><q-icon name="chevron" /></button>
+            </div>
+          </div>
+          <div *ngIf="info.mine.length"><h3 class="dd-sec">Histórico</h3><div class="list"><div class="list-row" *ngFor="let h of info.mine"><div class="grow"><div class="title-sm">{{ h.date }}</div><div class="sub">{{ h.kind === 'adjustment' ? 'Ajuste de saldo' : h.kind === 'reversal' ? 'Reversão' : 'Pagamento' }}</div></div><div class="title-sm money">{{ h.kind === 'adjustment' ? (h.amount > 0 ? '+ ' : '− ') + money(h.amount < 0 ? -h.amount : h.amount) : money(h.amount) }}</div></div></div></div>
+          <div class="dlg-foot" *ngIf="!sessionExpired()"><button class="btn btn-danger" type="button" (click)="archiveDebt(x)"><q-icon name="trash" />{{ accountMode() ? 'Arquivar dívida' : 'Excluir dívida' }}</button></div>
+        </ng-container>
+      </ng-container>
+
+      <ng-container *ngIf="dialog() === 'tight'">
+        <ng-container *ngIf="tight() as al">
+          <p *ngIf="!al.rows.length">Cadastre suas dívidas e o orçamento para ver uma ordem de pagamento possível.</p>
+          <ng-container *ngIf="al.rows.length">
+            <p>Meses apertados acontecem. Aqui está uma ordem possível com o que você realmente tem, sem tirar do essencial.</p>
+            <div class="result-tri"><div><small>Disponível</small><b class="money">{{ money(D.avail) }}</b><span>depois de essencial e reserva</span></div><div><small>Parcelas do mês</small><b class="money">{{ money(al.totalNeed) }}</b><span>{{ al.rows.length }} dívidas</span></div><div><small>{{ al.shortfall > 0 ? 'Faltam' : 'Folga' }}</small><b class="money" [class.bad]="al.shortfall > 0" [class.good]="al.shortfall <= 0">{{ money(al.shortfall > 0 ? al.shortfall : al.left) }}</b><span>{{ al.shortfall > 0 ? 'para cobrir tudo' : 'para antecipar' }}</span></div></div>
+            <ng-container *ngIf="al.shortfall > 0">
+              <div style="overflow:auto"><table class="table"><caption class="sr-only">Ordem de pagamento sugerida</caption><thead><tr><th>Ordem</th><th>Dívida</th><th class="r">Parcela</th><th class="r">Pagar</th><th></th></tr></thead><tbody>
+                <tr *ngFor="let r of al.rows; let i = index"><td>{{ i + 1 }}</td><td>{{ r.name }} <span class="badge badge-warn" *ngIf="r.essential">Essencial</span></td><td class="r money">{{ money(r.need) }}</td><td class="r"><b class="money">{{ money(r.give) }}</b></td><td><span class="badge" [ngClass]="r.status === 'full' ? 'badge-ok' : r.status === 'partial' ? 'badge-warn' : 'badge-danger'">{{ r.status === 'full' ? 'Parcela inteira' : r.status === 'partial' ? 'Parcial' : 'Fica de fora' }}</span></td></tr>
+              </tbody></table></div>
+              <div class="callout callout-soft"><q-icon name="info" /><div><b>Como ordenamos</b><p>Primeiro o que você marcou como risco ao essencial, depois a maior taxa de juros. Multas por atraso não estão incluídas. Para o que ficar de fora, converse com o credor antes do vencimento.</p></div></div>
+            </ng-container>
+            <div class="callout callout-ok" *ngIf="al.shortfall <= 0"><q-icon name="check" /><div><b>As parcelas cabem neste mês</b><p>Você tem <span class="money">{{ money(al.left) }}</span> de folga depois de pagar todas. Evite usar o dinheiro do essencial.</p></div></div>
+            <div class="dlg-foot"><button class="btn btn-primary" type="button" *ngIf="al.shortfall > 0" (click)="gotoNegotiate()">Preparar uma negociação</button><button class="btn btn-secondary" type="button" (click)="useAvailable(); closeDialog()">Usar o disponível como plano</button><button class="btn btn-secondary" type="button" (click)="closeDialog()">Fechar</button></div>
+          </ng-container>
+        </ng-container>
+      </ng-container>
+
+      <ng-container *ngIf="dialog() === 'palette'">
+        <input class="input" id="pal-q" placeholder="Digite para buscar" aria-label="Buscar ação ou tela" autocomplete="off" [(ngModel)]="paletteQuery" (ngModelChange)="paletteIndex.set(0)" (keydown)="paletteKey($event)" role="combobox" aria-controls="pal" aria-expanded="true" [attr.aria-activedescendant]="'pal-' + paletteIndex()">
+        <div class="palette" id="pal" role="listbox">
+          <button type="button" role="option" *ngFor="let c of commands(); let i = index" [id]="'pal-' + i" [attr.aria-selected]="i === paletteIndex()" (click)="runCommand(i)" (mouseenter)="paletteIndex.set(i)"><q-icon [name]="c.icon" />{{ c.label }}</button>
+          <p class="muted" style="padding:12px" *ngIf="!commands().length">Nada encontrado.</p>
+        </div>
+      </ng-container>
+
+      <ng-container *ngIf="dialog() === 'wizard'">
+        <div class="wizard-steps" aria-hidden="true"><i *ngFor="let i of [0,1,2,3]" [class.on]="i <= wiz.step"></i></div>
+        <ng-container *ngIf="wiz.step === 0">
+          <p>Como você quer começar? Com seus próprios números ou explorando com exemplos fictícios, que ficam separados dos seus dados.</p>
+          <p class="muted" style="font-size:var(--fs-sm)"><q-icon name="shield" /> Sem conta, tudo fica guardado só neste aparelho, neste navegador. Você pode exportar uma cópia ou apagar tudo em Meu espaço.</p>
+          <div class="callout callout-warn" *ngIf="wizHasData()"><q-icon name="alert" /><div><b>Você já tem dados aqui</b><p>Começar do zero substitui o plano atual.</p><button class="btn btn-secondary btn-sm" type="button" (click)="exportData()"><q-icon name="download" />Baixar cópia antes</button></div></div>
+          <div class="stack"><button class="choice" type="button" (click)="wiz.step = 1"><b>Usar meus números</b><span>Leva uns 3 minutos. Você informa renda, essencial e dívidas.</span></button><button class="choice" type="button" (click)="wizDemo()"><b>Explorar com exemplos</b><span>Veja como funciona com dados fictícios. Dá para limpar depois.</span></button></div>
+        </ng-container>
+        <form class="stack" *ngIf="wiz.step === 1" (ngSubmit)="wizMonth()" novalidate>
+          <p>O essencial e a reserva ficam separados antes de qualquer pagamento de dívida.</p>
+          <label class="field">Como podemos chamar você?<input class="input" name="wname" maxlength="60" [(ngModel)]="wiz.name" autocomplete="given-name"></label>
+          <div class="form-grid">
+            <label class="field">Renda mensal<div class="input-group"><span class="affix">R$</span><input class="input" name="wincome" type="number" min="0" step="0.01" [(ngModel)]="wiz.income" placeholder="0,00" required inputmode="decimal"></div><small>Se varia, use um valor que você consegue cumprir.</small></label>
+            <label class="field">Despesas essenciais<div class="input-group"><span class="affix">R$</span><input class="input" name="wexp" type="number" min="0" step="0.01" [(ngModel)]="wiz.expenses" placeholder="0,00" required inputmode="decimal"></div><small>Moradia, comida, transporte, contas básicas.</small></label>
+            <label class="field">Reserva mensal<div class="input-group"><span class="affix">R$</span><input class="input" name="wres" type="number" min="0" step="0.01" [(ngModel)]="wiz.reserve" placeholder="0,00" inputmode="decimal"></div><small>Pode ser zero.</small></label>
+          </div>
+          <div class="callout callout-soft"><q-icon name="info" /><div><b>Disponível para dívidas: <span class="money">{{ money(wizAvailable()) }}</span></b><p>Renda menos essencial e reserva.</p></div></div>
+          <p class="muted" style="font-size:var(--fs-sm)" role="status" *ngIf="wizMessage()">{{ wizMessage() }}</p>
+          <div class="dlg-foot"><button class="btn btn-primary" type="submit">Continuar</button><button class="btn btn-secondary" type="button" (click)="wizBack()">Voltar</button></div>
+        </form>
+        <ng-container *ngIf="wiz.step === 2">
+          <p>Cadastre uma por uma. Se não souber a taxa, tudo bem: marcamos como não informada.</p>
+          <div class="list" *ngIf="wiz.debts.length"><div class="list-row" *ngFor="let x of wiz.debts; let i = index"><div class="avatar">{{ initials(x.name) }}</div><div class="grow"><div class="title-sm">{{ x.name }}</div><div class="sub">{{ money(x.balance) }} · parcela {{ money(x.minimum) }} · dia {{ x.day }}{{ x.rate === null ? ' · taxa não informada' : '' }}</div></div><button class="btn btn-ghost btn-sm" type="button" (click)="wiz.debts.splice(i, 1)" [attr.aria-label]="'Remover ' + x.name"><q-icon name="trash" /></button></div></div>
+          <form class="stack card card-flat" style="padding:16px" (ngSubmit)="wizAddDebt()" novalidate>
+            <label class="field">Nome<input class="input" name="wdname" maxlength="80" placeholder="Ex.: Cartão PicPay" autocomplete="off" [(ngModel)]="wizDebt.name"></label>
+            <div class="form-grid">
+              <label class="field">Saldo atual<div class="input-group"><span class="affix">R$</span><input class="input" name="wdbal" type="number" min="0" step="0.01" placeholder="0,00" [(ngModel)]="wizDebt.balance" inputmode="decimal"></div></label>
+              <label class="field">Parcela mensal<div class="input-group"><span class="affix">R$</span><input class="input" name="wdmin" type="number" min="0" step="0.01" placeholder="0,00" [(ngModel)]="wizDebt.minimum" inputmode="decimal"></div></label>
+              <label class="field">Taxa ao mês<div class="input-group suffix"><input class="input" name="wdrate" type="number" min="0" max="100" step="0.01" inputmode="decimal" placeholder="Não sei" [(ngModel)]="wizDebt.rate"><span class="affix">% a.m.</span></div></label>
+              <label class="field">Dia do vencimento<input class="input" name="wdday" type="number" min="1" max="31" [(ngModel)]="wizDebt.day" inputmode="numeric"></label>
+            </div>
+            <div><button class="btn btn-secondary" type="submit"><q-icon name="plus" />Adicionar esta dívida</button></div>
+          </form>
+          <p class="muted" style="font-size:var(--fs-sm)" role="status" *ngIf="wizMessage()">{{ wizMessage() }}</p>
+          <div class="dlg-foot"><button class="btn btn-primary" type="button" (click)="wizNext()">{{ wiz.debts.length ? 'Continuar' : 'Pular por agora' }}</button><button class="btn btn-secondary" type="button" (click)="wizBack()">Voltar</button></div>
+        </ng-container>
+        <form class="stack" *ngIf="wiz.step === 3" (ngSubmit)="wizFinish()" novalidate>
+          <p>Quanto você consegue pagar por mês? Sugerimos começar pelo que cabe sem tocar no essencial.</p>
+          <div class="result-tri"><div><small>Disponível</small><b class="money">{{ money(wizAvailable()) }}</b><span>para dívidas</span></div><div><small>Parcelas somam</small><b class="money">{{ money(wizMins()) }}</b><span>{{ wiz.debts.length }} dívidas</span></div><div><small>{{ wizAvailable() >= wizMins() ? 'Folga' : 'Faltam' }}</small><b class="money" [class.good]="wizAvailable() >= wizMins()" [class.bad]="wizAvailable() < wizMins()">{{ money(wizAvailable() >= wizMins() ? wizAvailable() - wizMins() : wizMins() - wizAvailable()) }}</b><span>{{ wizAvailable() >= wizMins() ? 'depois das parcelas' : 'para cobrir parcelas' }}</span></div></div>
+          <label class="field">Pagamento mensal do plano<div class="input-group"><span class="affix">R$</span><input class="input" name="wbudget" type="number" min="0" step="0.01" [(ngModel)]="wiz.budget" required inputmode="decimal"></div><small>{{ wizAvailable() < wizMins() ? 'As parcelas não cabem. Você poderá reorganizar o mês ou negociar depois.' : 'Você pode mudar quando quiser.' }}</small></label>
+          <p class="muted" style="font-size:var(--fs-sm)" role="status" *ngIf="wizMessage()">{{ wizMessage() }}</p>
+          <div class="dlg-foot"><button class="btn btn-primary" type="submit">Ver meu plano</button><button class="btn btn-secondary" type="button" (click)="wizBack()">Voltar</button></div>
+        </form>
+      </ng-container>
+
+      <div class="stack" *ngIf="dialog() === 'fab'">
+        <button class="choice" type="button" (click)="payAny()"><b>Registrar um pagamento</b><span>Anote o que você acabou de pagar.</span></button>
+        <button class="choice" type="button" (click)="openNewDebt()"><b>Cadastrar uma dívida</b><span>Uma de cada vez, sem pressa.</span></button>
+        <button class="choice" type="button" (click)="go('save')"><b>Guardar dinheiro</b><span>Anote o que você separou numa caixinha.</span></button>
+        <button class="choice" type="button" (click)="go('lab')"><b>Simular uma mudança</b><span>Teste um extra ou um aperto sem registrar nada.</span></button>
+        <button class="choice" type="button" (click)="openDialog('tight')"><b>Este mês está apertado</b><span>Veja uma ordem de pagamento possível.</span></button>
+      </div>
+
+      <form class="stack" *ngIf="dialog() === 'adjust' && selected() as x" (ngSubmit)="saveAdjust()" novalidate>
+        <p>Use quando o credor informar um saldo diferente do cadastrado, por exemplo por juros ou correção. <b>Isto não é um pagamento.</b></p>
+        <label class="field">Novo saldo de {{ x.name }}<div class="input-group"><span class="affix">R$</span><input class="input" name="adjust" type="number" min="0" step="0.01" inputmode="decimal" [(ngModel)]="adjustValue" required></div><small>Saldo cadastrado: <span class="money">{{ money(x.balance) }}</span></small></label>
+        <p class="muted" style="font-size:var(--fs-sm)" role="status" *ngIf="adjustMessage()">{{ adjustMessage() }}</p>
+        <div class="dlg-foot"><button class="btn btn-primary" type="submit" [disabled]="saving()">Registrar ajuste</button><button class="btn btn-secondary" type="button" (click)="closeDialog()">Cancelar</button></div>
+      </form>
+      <ng-container *ngIf="dialog() === 'confirm' && confirmBox() as cb">
+        <p>{{ cb.text }}</p>
+        <div class="callout callout-soft" *ngIf="cb.backup"><q-icon name="shield" /><div><b>Guarde uma cópia antes</b><p>Esta ação não tem como ser desfeita pelo app.</p><button class="btn btn-secondary btn-sm" type="button" (click)="exportData()"><q-icon name="download" />Baixar cópia agora</button></div></div>
+        <div class="dlg-foot"><button id="confirm-yes" class="btn" [ngClass]="cb.danger ? 'btn-danger' : 'btn-primary'" type="button" (click)="confirmYes()">{{ cb.label }}</button><button id="confirm-no" class="btn btn-secondary" type="button" (click)="closeDialog()">Cancelar</button></div>
+      </ng-container>
+      <ng-container *ngIf="dialog() === 'alerts'">
+        <p class="muted" *ngIf="!D.alerts.length">Nenhum aviso agora. Quando um vencimento se aproximar ou o plano precisar de ajuste, ele aparece aqui.</p>
+        <div class="callout" *ngFor="let a of D.alerts" [class.callout-danger]="a.level === 'danger'" [class.callout-warn]="a.level === 'warn'"><q-icon [name]="a.level === 'info' ? 'info' : 'alert'" /><div><b>{{ a.title }}</b><p>{{ a.text }}</p><button class="btn btn-secondary btn-sm" type="button" *ngIf="a.action" (click)="closeDialog(); alertAction(a)">{{ a.action.label }}</button></div></div>
+        <p class="muted" style="font-size:var(--fs-xs)">Avisos calculados neste aparelho a partir dos seus dados. Não há notificações push configuradas.</p>
+      </ng-container>
+      <ng-container *ngIf="dialog() === 'more'">
+        <div class="more-grid"><button class="tile" type="button" *ngFor="let k of moreScreens" (click)="go(k)" [attr.aria-current]="page() === k ? 'page' : null"><span class="tile-ico"><q-icon [name]="PAGES[k][1]" /></span><b>{{ PAGES[k][0] }}</b></button></div>
+        <div class="list more-rows"><button class="list-row" type="button" (click)="openDialog('fab')"><span class="tile-ico"><q-icon name="plus" /></span><span class="grow title-sm">Ações rápidas</span><q-icon name="chevron" /></button><button class="list-row" type="button" (click)="openPalette()"><span class="tile-ico"><q-icon name="search" /></span><span class="grow title-sm">Buscar ou ir para</span><q-icon name="chevron" /></button></div>
+        <div class="row-wrap"><button class="btn btn-secondary" type="button" (click)="cycleTheme()">Alternar tema ({{ theme() === 'auto' ? 'automático' : theme() === 'light' ? 'claro' : 'escuro' }})</button><button class="btn btn-secondary" type="button" *ngIf="auth.authenticated()" (click)="auth.logout()">Sair da conta</button></div>
+      </ng-container>
+    </div>
+  </ng-container>
+</dialog>
+
+<div id="toast-zone" role="status" aria-live="polite"><div class="toast" *ngFor="let t of toasts()"><span>{{ t.text }}</span></div></div>
+
+<ng-template #chartTpl let-c>
+  <div class="stack">
+    <div class="legend"><span *ngFor="let s of c.series"><i [style.background]="s.color" [style.opacity]="s.dash ? .7 : 1"></i>{{ s.name }}</span></div>
+    <div class="chart-wrap" tabindex="0" role="group" [attr.aria-label]="c.label + '. Use as setas para ler cada mês.'" (keydown)="chartKey($event, c)" (pointermove)="chartMove($event, c)" (pointerleave)="setCursor(c, null)" (blur)="setCursor(c, null)">
+      <svg class="chart" [attr.viewBox]="'0 0 ' + c.W + ' ' + c.H" role="img" aria-hidden="true">
+        <defs><linearGradient [attr.id]="'g' + c.id" x1="0" y1="0" x2="0" y2="1"><stop offset="0" [attr.stop-color]="c.series[0].color" stop-opacity=".22"/><stop offset="1" [attr.stop-color]="c.series[0].color" stop-opacity="0"/></linearGradient></defs>
+        <ng-container *ngFor="let g of c.grid"><line class="grid-line" [attr.x1]="c.L" [attr.x2]="c.W - c.R" [attr.y1]="g.y" [attr.y2]="g.y"/><text [attr.x]="c.L - 8" [attr.y]="g.y + 4" text-anchor="end" class="money">{{ g.label }}</text></ng-container>
+        <text *ngFor="let t of c.xt" [attr.x]="t.x" [attr.y]="c.H - 8" [attr.text-anchor]="t.anchor">{{ t.label }}</text>
+        <ng-container *ngFor="let p of c.paths"><path *ngIf="p.area" [attr.d]="p.area" [attr.fill]="'url(#g' + c.id + ')'"/><path [attr.d]="p.d" fill="none" [attr.stroke]="p.color" [attr.stroke-width]="p.width" [attr.stroke-dasharray]="p.dash ? '6 6' : null" stroke-linejoin="round" stroke-linecap="round"/></ng-container>
+        <ng-container *ngIf="cursor(c) !== null">
+          <line class="guide" [attr.x1]="chartX(c, cursor(c)!)" [attr.x2]="chartX(c, cursor(c)!)" [attr.y1]="c.T" [attr.y2]="c.H - c.B" stroke="currentColor" stroke-opacity=".35"/>
+          <ng-container *ngFor="let s of c.series"><circle *ngIf="s.points[cursor(c)!] !== undefined" class="dot" r="5" [attr.cx]="chartX(c, cursor(c)!)" [attr.cy]="chartY(c, s.points[cursor(c)!])" [attr.fill]="s.color" stroke="var(--surface)" stroke-width="2"/></ng-container>
+        </ng-container>
+      </svg>
+      <div class="chart-tip" role="status" [class.on]="cursor(c) !== null" [style.left]="cursor(c) !== null ? tipLeft(c, cursor(c)!) : null" style="top:8px">
+        <ng-container *ngIf="cursor(c) !== null"><b>{{ chartTipLabel(cursor(c)!) }}</b><div *ngFor="let s of c.series">{{ s.name }}: <span class="money">{{ s.points[cursor(c)!] === undefined ? 'quitado' : money(s.points[cursor(c)!]) }}</span></div></ng-container>
+      </div>
+    </div>
+    <details class="disclose"><summary>Ver os números do gráfico</summary><div><table class="table"><thead><tr><th>Período</th><th class="r" *ngFor="let s of c.series">{{ s.name }}</th></tr></thead><tbody><tr *ngFor="let r of c.rows"><td>{{ r.label }}</td><td class="r money" *ngFor="let v of r.values">{{ v === undefined ? '' : money(v) }}</td></tr></tbody></table></div></details>
+  </div>
+</ng-template>
+
+<ng-template #compTpl let-b>
+  <div class="stack" *ngIf="b">
+    <div class="legend"><span><i style="background:var(--chart-1)"></i>Reduz a dívida</span><span><i style="background:var(--chart-2)"></i>Paga juros</span></div>
+    <svg class="chart" [attr.viewBox]="'0 0 ' + b.W + ' ' + b.H" role="img" [attr.aria-label]="'Para onde vai o pagamento de cada mês: quanto reduz a dívida e quanto paga juros. Primeiros ' + b.count + ' meses.'">
+      <ng-container *ngFor="let g of b.grid"><line class="grid-line" [attr.x1]="b.L" [attr.x2]="b.W - b.R" [attr.y1]="g.y" [attr.y2]="g.y"/><text [attr.x]="b.L - 8" [attr.y]="g.y + 4" text-anchor="end" class="money">{{ g.label }}</text></ng-container>
+      <g *ngFor="let r of b.bars"><title>{{ r.title }}</title><rect [attr.x]="r.x" [attr.y]="r.py" [attr.width]="r.w" [attr.height]="r.ph" fill="var(--chart-1)" rx="2"/><rect [attr.x]="r.x" [attr.y]="r.iy" [attr.width]="r.w" [attr.height]="r.ih" fill="var(--chart-2)" rx="2"/></g>
+      <text [attr.x]="b.L" [attr.y]="b.H - 8">{{ b.first }}</text><text [attr.x]="b.W - b.R" [attr.y]="b.H - 8" text-anchor="end">{{ b.last }}</text>
+    </svg>
+  </div>
+</ng-template>

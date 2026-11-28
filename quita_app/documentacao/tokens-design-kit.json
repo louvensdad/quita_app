@@ -1,0 +1,69 @@
+{
+  "colors": {
+    "background": "#03110D",
+    "surface": "#081E17",
+    "surfaceRaised": "#103226",
+    "stroke": "#21543F",
+    "primary": "#00C875",
+    "primaryDark": "#00854F",
+    "accent": "#B7F52C",
+    "text": "#F5FAF7",
+    "textMuted": "#ABC0B6",
+    "gold": "#FFCA46",
+    "error": "#FF6864",
+    "warning": "#FFAD42",
+    "info": "#5BA8FF",
+    "purple": "#9D6AFF",
+    "lightBackground": "#F3F8F4",
+    "lightSurface": "#FFFFFF",
+    "lightText": "#10291E",
+    "lightAccent": "#006B40"
+  },
+  "typography": {
+    "family": "Plus Jakarta Sans",
+    "fallback": "Inter",
+    "sizes": {
+      "displayMoney": 34,
+      "title": 28,
+      "section": 18,
+      "body": 14,
+      "caption": 12,
+      "nav": 11
+    },
+    "weights": [
+      400,
+      500,
+      600,
+      700,
+      800
+    ]
+  },
+  "spacing": [
+    4,
+    8,
+    12,
+    16,
+    20,
+    24,
+    32,
+    40
+  ],
+  "radius": {
+    "card": 20,
+    "button": 16,
+    "chip": 24,
+    "icon": 14
+  },
+  "layout": {
+    "referenceWidth": 390,
+    "horizontalPadding": 16,
+    "minTouchTarget": 48,
+    "navHeight": 72,
+    "cardGap": 12
+  },
+  "motionMs": {
+    "fast": 150,
+    "normal": 250,
+    "chart": 500
+  }
+}

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fundo do kit (background #03110D). A abertura é sempre escura, como a splash do app. -->
+    <color name="quita_bg">#03110D</color>
+</resources>

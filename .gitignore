@@ -1,0 +1,8 @@
+# Repositório com a web/backend (quita_app) e o app Flutter (quita_mobile).
+# Ficam de fora as pastas de referência e cópias locais.
+/Quita-Cerebro-de-Implementacao/
+/evidencias-design-kit/
+/backups/
+/.vscode/
+.env
+/quita_app/.angular/
