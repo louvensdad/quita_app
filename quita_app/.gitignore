@@ -6,3 +6,5 @@ backend/target/
 /dist/quita-web/
 backend/backups/
 backend/.env
+
+/deploy/oidc-config.production.json

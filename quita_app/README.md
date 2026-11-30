@@ -24,6 +24,29 @@ python3 -m http.server 8000 --directory dist
 
 Abra `http://localhost:8000`.
 
+## Publicar com Docker em aicodebase.com.br
+
+No servidor, a partir de `quita_app/`:
+
+```sh
+cp deploy/production.env.example .env
+cp public/oidc-config.json deploy/oidc-config.production.json
+```
+
+Preencha `DATABASE_PASSWORD` com uma senha forte e `OIDC_ISSUER_URI` com o endereço do provedor de login. No JSON, preencha `issuer` com esse mesmo endereço e `clientId` com o ID do cliente público com PKCE. Cadastre `https://aicodebase.com.br/` no provedor como endereço de retorno do login e do logout. Os dois arquivos locais de configuração ficam fora do Git.
+
+Aponte o domínio para o IP público do servidor. Com as portas TCP 80 e 443 livres e acessíveis, o Caddy emite o certificado e redireciona HTTP para HTTPS. Se o servidor já tiver um proxy nessas portas, configure `QUITA_SITE=http://aicodebase.com.br`, `QUITA_HTTP_BIND=127.0.0.1:18080` e `QUITA_HTTPS_BIND=127.0.0.1:18443`. Nesse caso, configure o proxy que atende o domínio para gerenciar o HTTPS e encaminhar para `http://127.0.0.1:18080` preservando o cabeçalho Host.
+
+```sh
+docker compose -f compose.prod.yaml config --quiet
+docker compose -f compose.prod.yaml up -d --build
+docker compose -f compose.prod.yaml ps
+curl --fail --retry 10 --retry-all-errors https://aicodebase.com.br/actuator/health
+curl --fail --silent --show-error -o /dev/null https://aicodebase.com.br/
+```
+
+O Angular e a API usam o mesmo domínio. O PostgreSQL fica na rede do Docker e guarda os dados em um volume. Use o mesmo nome de projeto Compose ao atualizar para reutilizar o volume.
+
 ## Desenvolvimento Angular
 
 Requer Node 22.22.3 (ou 24.15+) e npm; versões anteriores são recusadas pelo Angular CLI 22.

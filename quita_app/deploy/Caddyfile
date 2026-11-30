@@ -1,0 +1,16 @@
+{$QUITA_SITE:aicodebase.com.br} {
+	encode zstd gzip
+
+	@api path /api /api/* /actuator/health
+	handle @api {
+		reverse_proxy api:8080
+	}
+
+	handle {
+		root * /srv
+		@refresh path / /index.html /sw.js /oidc-config.json
+		header @refresh Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}

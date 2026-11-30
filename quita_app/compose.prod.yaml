@@ -1,0 +1,55 @@
+name: quita-prod
+services:
+  web:
+    build:
+      context: .
+      dockerfile: deploy/web.Dockerfile
+    restart: unless-stopped
+    environment:
+      QUITA_SITE: ${QUITA_SITE:-aicodebase.com.br}
+    ports:
+      - "${QUITA_HTTP_BIND:-80}:80"
+      - "${QUITA_HTTPS_BIND:-443}:443"
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+      - type: bind
+        source: ./deploy/oidc-config.production.json
+        target: /srv/oidc-config.json
+        read_only: true
+        bind:
+          create_host_path: false
+    depends_on:
+      - api
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: jdbc:postgresql://postgres:5432/quita
+      DATABASE_USERNAME: quita
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:?Defina DATABASE_PASSWORD no arquivo .env}
+      OIDC_ISSUER_URI: ${OIDC_ISSUER_URI:?Defina OIDC_ISSUER_URI no arquivo .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: quita
+      POSTGRES_USER: quita
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?Defina DATABASE_PASSWORD no arquivo .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U quita -d quita"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  caddy-data:
+  caddy-config:
+  postgres-data:
